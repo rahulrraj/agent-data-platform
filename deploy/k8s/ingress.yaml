@@ -15,9 +15,16 @@ kind: Ingress
 metadata:
   name: agent-platform
   namespace: agent-platform
-  # annotations:
-  #   cert-manager.io/cluster-issuer: letsencrypt-prod
-  #   nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  annotations:
+    # No access log for this Ingress: the nginx default log line records
+    # the full request URI, so the Okta callback's ?code=... (a bearer
+    # credential) would land in the controller logs (CloudWatch on EKS).
+    # On a controller you own, a log-format using $uri instead of
+    # $request_uri keeps the logs and drops only the query string; this
+    # annotation is the fix that works on a shared controller too.
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+    # nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
 spec:
   ingressClassName: nginx # <-- your ingress controller
   # tls:

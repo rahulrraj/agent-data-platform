@@ -14,11 +14,15 @@
 #                -f src/ui/Dockerfile -t agent-ui:latest .
 # All default to empty (same as before: an unconfigured bundle shows the
 # "Sign-in isn't configured" screen). deploy/local/run.sh passes them.
+FROM public.ecr.aws/docker/library/node:20-slim AS build
+# Build args MUST be declared after FROM: an ARG declared before FROM is
+# only visible to the FROM line itself, so the ENV below would expand to
+# empty and the bundle would ship with no OIDC settings ("Sign-in isn't
+# configured"). Declared here, --build-arg values reach the ENV.
 ARG VITE_OIDC_ISSUER=""
 ARG VITE_OIDC_CLIENT_ID=""
 ARG VITE_OIDC_AUDIENCE=""
 ARG VITE_API_URL=""
-FROM public.ecr.aws/docker/library/node:20-slim AS build
 WORKDIR /app
 COPY src/ui/package.json src/ui/package-lock.json ./
 RUN npm ci --no-audit --no-fund

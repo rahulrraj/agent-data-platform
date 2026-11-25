@@ -17,6 +17,25 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- UI build args + Ingress logging (2026-11-25): `src/ui/Dockerfile` —
+  the four `ARG VITE_*` were declared before the first `FROM`, so they
+  never reached the build stage and the `ENV` expanded to empty (the
+  bundle shipped with no OIDC settings — the sign-in failure from the
+  EKS run). ARGs now declared after `FROM`, with a comment so nobody
+  moves them back. `deploy/k8s/ingress.yaml` —
+  `nginx.ingress.kubernetes.io/enable-access-log: "false"`: the default
+  ingress log line records the full request URI, so the Okta callback's
+  `?code=` (a bearer credential) landed in controller logs (CloudWatch
+  on EKS). The annotation is the fix that works on a shared controller;
+  where you own the controller, a log-format using `$uri` instead of
+  `$request_uri` keeps the logs and drops only the query string. NOT
+  verified here: no docker on this VM, so no image build proves the
+  ARG fix — run `deploy/local/run.sh build` on a machine with docker
+  and confirm the values land in `dist/assets/*.js`; no cluster here,
+  so the annotation is untested until the next kind/EKS apply. Still
+  open: the deploy workflows still build the UI without build args
+  (see below), so a deployed UI still gets no Okta settings baked in.
+
 - Terraform + GitHub Actions pipeline (commit `0ad2e20`): modular Terraform
   (shared modules + one stack per platform: `aws-lambda` and `aws-eks` now,
   `gcp` and other clouds later) and per-platform deploy workflows. EKS
