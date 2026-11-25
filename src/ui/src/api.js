@@ -1,10 +1,12 @@
 // Thin client for the Agent API. In dev, /api is proxied to localhost:8000
-// by Vite; set VITE_API_URL for a deployed build.
-//
-// m-47: VITE_API_URL is build-time-only (Vite bakes import.meta.env into
-// the bundle at build time; changing the origin requires a rebuild),
-// and a trailing slash is stripped so a value like
-// "https://api.example.com/" does not produce "//api/health".
+// by Vite. The API origin comes from the runtime config (/config.json,
+// see config.js): empty means relative /api/* against the UI's own
+// origin (front door / Ingress), which is how the container and k8s
+// deployments reach the API; a deployed UI that cannot call relative
+// URLs (Lambda behind CloudFront) sets apiUrl to the API origin
+// instead. Trailing slash stripped by the config loader, so a value
+// like "https://api.example.com/" does not produce "//api/health"
+// (the old m-47 normalization, now at load time).
 //
 // ADR 0008: every call carries Authorization: Bearer <token> whenever
 // a token is present — including health/ready, which the backend
@@ -19,8 +21,14 @@ import {
   getAuthConfig,
   getAuthHeaders,
 } from "./auth.js";
+import { getRuntimeConfig } from "./config.js";
 
-const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+// Read per call, not once at import time: the runtime config loads
+// asynchronously at startup (App awaits loadRuntimeConfig), so a
+// module-level const would freeze the pre-load empty value.
+function apiBase() {
+  return getRuntimeConfig().apiUrl;
+}
 
 /** Headers for one call: the bearer token, or {} when unauthenticated. */
 async function authHeaders() {
@@ -56,7 +64,7 @@ async function errorDetail(res) {
 }
 
 export async function getHealth() {
-  const res = await fetch(`${BASE}/api/health`, { headers: await authHeaders() });
+  const res = await fetch(`${apiBase()}/api/health`, { headers: await authHeaders() });
   if (res.status === 401) unauthorized();
   if (!res.ok) {
     // m-35: keep the server's error detail instead of only the status.
@@ -69,7 +77,7 @@ export async function getHealth() {
 }
 
 export async function getReadiness() {
-  const res = await fetch(`${BASE}/api/ready`, { headers: await authHeaders() });
+  const res = await fetch(`${apiBase()}/api/ready`, { headers: await authHeaders() });
   if (res.status === 401) unauthorized();
   return { ok: res.ok, body: await res.json().catch(() => ({})) };
 }
@@ -81,7 +89,7 @@ export async function getReadiness() {
  * the login gate.
  */
 export async function getSessions() {
-  const res = await fetch(`${BASE}/api/sessions`, {
+  const res = await fetch(`${apiBase()}/api/sessions`, {
     headers: await authHeaders(),
   });
   if (res.status === 401) unauthorized();
@@ -115,7 +123,7 @@ function findEventEnd(buf) {
  * Ends when the server sends `data: [DONE]`.
  */
 export async function* streamChat(message, sessionId, signal) {
-  const res = await fetch(`${BASE}/api/chat`, {
+  const res = await fetch(`${apiBase()}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify({ message, session_id: sessionId }),

@@ -21,18 +21,16 @@ warmth, Gemini-style accents. Streams replies token-by-token over `/api/chat`
 python -m agent_api.main        # http://localhost:8000
 
 # terminal 2 — the UI
-cd ui
+cd src/ui
 npm install
 npm run dev                     # http://localhost:5173
 ```
 
 Vite proxies `/api/*` to `localhost:8000` in dev, so no CORS setup is needed.
-For a deployed build, set `VITE_API_URL` to the API origin before
-`npm run build`:
-
-```bash
-VITE_API_URL=https://api.example.com npm run build
-```
+The UI loads its OIDC/API config at runtime from `/config.json`
+(`public/config.json` in dev — edit it with your tenant values before
+`npm run dev`); nothing is baked in at build time, so one image works
+in every environment.
 
 ## Authentication (ADR 0008)
 
@@ -42,14 +40,19 @@ There is no anonymous mode: with no valid token the app shows only
 the login screen and makes no API calls, and every API call carries
 `Authorization: Bearer <token>` (including health/ready).
 
-Build-time variables, same pattern as `VITE_API_URL` (changing them
-needs a rebuild):
+Runtime config (`config.json`, loaded at startup — see
+`src/config.js`). In containers it is rendered at startup by
+`docker-entrypoint.sh` from env; in dev, edit `public/config.json`;
+on Lambda the deploy workflow writes it. Changing a value needs a
+restart, never a rebuild:
 
-| Variable | Required | Meaning |
+| Field | Required | Meaning |
 |---|---|---|
-| `VITE_OIDC_ISSUER` | yes | Issuer base URL, e.g. `https://example.okta.com` |
-| `VITE_OIDC_CLIENT_ID` | yes | The OIDC client id registered for this UI |
-| `VITE_OIDC_AUDIENCE` | no | Expected `aud` claim; defaults to the client id |
+| `issuer` | yes | Issuer base URL, e.g. `https://example.okta.com` |
+| `clientId` | yes | The OIDC client id registered for this UI |
+| `audience` | no | Expected `aud` claim; defaults to the client id |
+| `apiUrl` | no | API origin; empty means relative `/api/*` against the UI's own origin |
+| `authDisabled` | no | Dev-only no-auth shortcut (see below) |
 
 The redirect URI is always `window.location.origin` — register that
 exact origin as an allowed redirect URI at the provider. A
@@ -70,12 +73,13 @@ token was issued, the session ends and the user signs in again. A
 401 from any API call drops the tokens and returns to the login
 screen.
 
-Test/dev only: `VITE_AUTH_DISABLED=true` bypasses the gate, and is
-honored only in dev builds (`import.meta.env.DEV`); production
-builds ignore it. See `src/auth.js` and `src/auth.test.js` — all
-verification uses mocked fetch against fake endpoints; no live
-provider calls and no real credentials anywhere in the repo. Copy
-`.env.example` for the full list.
+Test/dev only: `authDisabled: true` in `config.json` bypasses the
+gate. It is rendered by the deployment that serves the file (the
+container entrypoint from `AUTH_DISABLED`, local dev by editing
+`public/config.json`); a build cannot turn it on. See `src/auth.js`
+and `src/auth.test.js` — all verification uses mocked fetch against
+fake endpoints; no live provider calls and no real credentials
+anywhere in the repo.
 
 ## Deployment: the UI image needs an `/api` route in front of it
 
@@ -90,11 +94,11 @@ Deploy it only in one of these two shapes:
    everything else to the UI, or a CloudFront distribution with an
    `/api/*` behavior pointing at the API origin. The bundle then uses
    relative `/api/*` URLs.
-2. **With `VITE_API_URL` baked in** (direct API origin; CORS must allow
+2. **With `apiUrl` in `config.json`** (direct API origin; CORS must allow
    the UI origin, since the API's default CORS is wide open — see the
    main README's deployment notes).
 
-Running the image standalone with `VITE_API_URL` unset does not work:
+Running the image standalone with `apiUrl` unset does not work:
 `/api/health` falls through to `index.html` (HTTP 200, HTML), the UI's
 `res.json()` throws, and the user sees a generic "API offline" banner.
 
@@ -160,12 +164,19 @@ ui/
   package.json          react 18 + vite (no UI framework, hand-rolled CSS)
   vite.config.js        dev server + /api proxy
   index.html
+  Dockerfile            build + nginx-unprivileged; no build args —
+                        config comes from /config.json at runtime
+  docker-entrypoint.sh  renders config.json from container env, then nginx
+  nginx.conf            SPA fallback; /config.json served no-store
+  public/
+    config.json         shipped empty defaults (dev edits this file)
   src/
     main.jsx            React root
     App.jsx             sessions, streaming state, theme, layout, auth gate
     api.js              getHealth/getReadiness + SSE streamChat()
     auth.js             generic OIDC (PKCE, discovery, callback, renewal);
                         the only module that touches tokens/sessionStorage
+    config.js           runtime config: load /config.json, cache, normalize
     sessions.js         localStorage validation, pruning, quota-safe save
     markdown.jsx        tiny markdown renderer
     components/

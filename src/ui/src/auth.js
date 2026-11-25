@@ -7,8 +7,8 @@
 // no token in any URL, no library storage defaults to fight — with no
 // new dependency to keep pinned. The code is provider-agnostic: the
 // only provider-specific values are the issuer / client id / audience,
-// all build-time configuration (see getAuthConfig). No provider name
-// appears anywhere in this module.
+// all runtime configuration loaded from /config.json (see config.js
+// and getAuthConfig). No provider name appears anywhere in this module.
 //
 // What this module does NOT do, deliberately:
 //  - It never verifies the id_token signature. Signature verification
@@ -23,6 +23,8 @@
 //  - Silent renewal only works when the provider issued a refresh
 //    token. With no refresh token, an expired access token means the
 //    user signs in again (see getValidAccessToken).
+
+import { getRuntimeConfig } from "./config.js";
 
 export class AuthError extends Error {
   constructor(message) {
@@ -75,23 +77,22 @@ function storageRemove(key) {
 }
 
 /**
- * Build-time OIDC configuration, following the VITE_API_URL pattern:
- * Vite bakes import.meta.env into the bundle, so changing these needs
- * a rebuild. Redirect URI is always window.location.origin — no config.
+ * Runtime OIDC configuration, from the loaded /config.json (see
+ * config.js) — never from build-time env. Redirect URI is always
+ * window.location.origin — no config.
  *
- * `env` is a parameter (defaulting to import.meta.env) so tests can
- * pass fake environments; production code never passes it.
+ * `runtime` is a parameter (defaulting to the loaded config) so tests
+ * can pass a fake config; production code never passes it.
  *
- * The test/dev bypass: VITE_AUTH_DISABLED=true is honored ONLY when
- * the bundle is a dev build (import.meta.env.DEV). A production build
- * ignores it, so a production bundle built without an issuer/client id
- * refuses to render the app instead of silently running open.
+ * The no-auth bypass: `authDisabled` comes from the deployment's
+ * config.json (the container entrypoint renders it from env; local
+ * dev edits public/config.json). A build cannot turn it on.
  */
-export function getAuthConfig(env = import.meta.env) {
-  const issuer = (env.VITE_OIDC_ISSUER || "").replace(/\/+$/, "");
-  const clientId = env.VITE_OIDC_CLIENT_ID || "";
-  const audience = env.VITE_OIDC_AUDIENCE || "";
-  const authDisabled = env.VITE_AUTH_DISABLED === "true" && env.DEV === true;
+export function getAuthConfig(runtime = getRuntimeConfig()) {
+  const issuer = (runtime.issuer || "").replace(/\/+$/, "");
+  const clientId = runtime.clientId || "";
+  const audience = runtime.audience || "";
+  const authDisabled = runtime.authDisabled === true;
   const redirectUri =
     typeof window !== "undefined" && window.location
       ? window.location.origin

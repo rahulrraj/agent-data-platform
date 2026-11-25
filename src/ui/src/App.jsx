@@ -15,6 +15,7 @@ import {
   startLogin,
 } from "./auth.js";
 import { loadSessions, reconcileSessions, saveSessions } from "./sessions.js";
+import { loadRuntimeConfig } from "./config.js";
 
 // M-28: collision-proof, unguessable ids. crypto.randomUUID() needs a
 // secure context (localhost / https); fall back only where it is absent.
@@ -75,10 +76,10 @@ export default function App() {
   const [composerFocusKey, setComposerFocusKey] = useState(0);
   // ADR 0008: "checking" while a possible OIDC callback / stored
   // session resolves; "login" shows only the login screen (no API
-  // calls); "unconfigured" when the build has no issuer/client id;
-  // "authenticated" renders the app. Nothing below fetches until
-  // authenticated — the health effect and the save effect are gated
-  // on this state.
+  // calls); "unconfigured" when the runtime config has no
+  // issuer/client id; "authenticated" renders the app. Nothing below
+  // fetches until authenticated — the health effect and the save
+  // effect are gated on this state.
   const [authStatus, setAuthStatus] = useState("checking");
   const [authError, setAuthError] = useState(null);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -178,7 +179,12 @@ export default function App() {
     if (authInitRef.current) return;
     authInitRef.current = true;
     (async () => {
-      const config = getAuthConfig();
+      // Runtime config first: the OIDC/API values arrive from
+      // /config.json (rendered at deploy time), not the bundle. A
+      // failed load resolves to empty, which lands on "unconfigured"
+      // below — never on the app, and never silently anonymous.
+      const runtime = await loadRuntimeConfig();
+      const config = getAuthConfig(runtime);
       if (config.authDisabled) {
         // Dev mode: no identity — the server lists everything and
         // local sessions stay unscoped, as before.

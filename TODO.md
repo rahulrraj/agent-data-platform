@@ -246,6 +246,22 @@ can move.
 
 ## Deployment and infrastructure
 
+- **Lambda UI runtime config has no OIDC values** — the
+  deploy-lambda workflow writes `dist/config.json` with `apiUrl`
+  only; the Lambda stack has no `AUTH_*` settings (no repo/TF vars
+  for issuer/client id, and the API side sets none either), so the
+  deployed UI shows "Sign-in isn't configured" until both exist.
+  Needs repo variables for the OIDC issuer/client id (+ audience)
+  and the API-side `AUTH_ISSUER` / `AUTH_AUDIENCE` env on the Lambda
+  function.
+- **Lambda UI runtime config has no OIDC values** — the
+  deploy-lambda workflow writes `dist/config.json` with `apiUrl`
+  only; the Lambda stack has no `AUTH_*` settings (no repo/TF vars
+  for issuer/client id, and the API side sets none either), so the
+  deployed UI shows "Sign-in isn't configured" until both exist.
+  Needs repo variables for the OIDC issuer/client id (+ audience)
+  and the API-side `AUTH_ISSUER` / `AUTH_AUDIENCE` env on the Lambda
+  function.
 - **First real AWS deployment** — blocked: needs an AWS account + GitHub
   OIDC identity provider and deploy role (see `deploy/terraform/README.md`
   for the trust-policy snippet), repo variables/secrets

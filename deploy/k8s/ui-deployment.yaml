@@ -2,6 +2,10 @@
 #   docker build -f src/ui/Dockerfile -t <registry>/agent-ui:latest .
 #   docker push <registry>/agent-ui:latest
 # The UI calls the API over the same origin (/api/*), routed by the ingress.
+# Its OIDC/API config comes from /config.json, rendered at container
+# start by docker-entrypoint.sh from the ConfigMap env below — one
+# image works in every environment. Changing a value needs a pod
+# restart (kubectl rollout restart deployment/agent-ui), not a rebuild.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -33,6 +37,12 @@ spec:
               drop: ["ALL"]
           ports:
             - containerPort: 8080
+          envFrom:
+            # agent-platform-config carries the OIDC values (issuer and
+            # audience as AUTH_*, client id as OIDC_CLIENT_ID); the
+            # entrypoint falls back to AUTH_* for the issuer/audience.
+            - configMapRef:
+                name: agent-platform-config
           resources:
             requests:
               cpu: "50m"

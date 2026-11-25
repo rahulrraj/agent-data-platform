@@ -36,8 +36,7 @@ it, which is the first live verification of the Okta login flow (see
 export AWS_PROFILE=<your SSO profile>
 export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
 export AUTH_AUDIENCE=api://<your api audience>
-export VITE_OIDC_ISSUER="$AUTH_ISSUER"
-export VITE_OIDC_CLIENT_ID=<the Okta SPA app's client id>
+export OIDC_CLIENT_ID=<the Okta SPA app's client id>
 
 deploy/local/run.sh build   # base images + API image + UI image
 deploy/local/run.sh up      # network + 3 containers (fresh AWS creds)
@@ -53,10 +52,9 @@ Then open `http://localhost:8501` and sign in.
 | `AWS_PROFILE` | — (required for `up`) | SSO profile; credentials are exported fresh on every `up` |
 | `AWS_REGION` | `us-east-1` | Bedrock region |
 | `AGENT_MODEL_PROVIDER` | `bedrock` | `ollama` / `gemini` / `bedrock` |
-| `AUTH_ISSUER` | — (required) | OIDC issuer for the API (fail-closed: the API refuses to start without it) |
-| `AUTH_AUDIENCE` | — (required) | Expected `aud` claim |
-| `VITE_OIDC_ISSUER` | — (required for `build`) | Same issuer, for the UI bundle (build-time only) |
-| `VITE_OIDC_CLIENT_ID` | — (required for `build`) | Okta SPA app's client id (build-time only) |
+| `AUTH_ISSUER` | — (required) | OIDC issuer for the API (fail-closed: the API refuses to start without it); the UI renders the same value into its runtime config |
+| `AUTH_AUDIENCE` | — (required) | Expected `aud` claim; same for the API and the UI |
+| `OIDC_CLIENT_ID` | — (required for `up`) | Okta SPA app's client id, for the UI's runtime config (not a secret) |
 | `CAPABILITIES_PATH` | `registry/capabilities.yaml` | Registry file inside the API image |
 | `DATA_CONNECTIONS_FILE` | — | File whose contents become `DATA_CONNECTIONS` (service credentials — never commit it) |
 | `DATA_CONNECTIONS` | — | Same, as an env var directly |
@@ -77,10 +75,11 @@ Then open `http://localhost:8501` and sign in.
   your SSO profile. If Bedrock calls start failing, run `up` again for
   fresh ones. A deployed container would use an IAM role instead (the
   Lambda stack already wires one — see `deploy/terraform/README.md`).
-- **A UI settings change needs a rebuild** (`run.sh build`): the OIDC
-  values are baked into the bundle at build time. The Dockerfile takes
-  them as build args (`VITE_OIDC_ISSUER`, `VITE_OIDC_CLIENT_ID`,
-  optional `VITE_OIDC_AUDIENCE`); `run.sh build` passes them from the
+- **A UI settings change needs a restart, not a rebuild.** The UI
+  loads its OIDC/API config at runtime from `/config.json`, rendered
+  at container start from the env vars above
+  (`docker-entrypoint.sh`). Change a value and re-run `run.sh up`
+  (it recreates the container); the image is the same in every
   environment.
 - **Capability changes need a rebuild too**: the Dockerfile copies
   `registry/` into the API image. Or mount a file and point
@@ -96,7 +95,9 @@ Then open `http://localhost:8501` and sign in.
   `localhost:8000`), any static host (S3 + CloudFront via the Terraform
   `frontend` module), or serving `dist/` from the front door itself.
   Whatever serves it, the origin must be registered in Okta and the
-  bundle built with that origin's `VITE_OIDC_*` values.
+  UI served from that origin needs a `config.json` with that
+  deployment's values (edit `public/config.json` for dev, or render
+  it from env in the container).
 
 ## What this does and does not prove
 

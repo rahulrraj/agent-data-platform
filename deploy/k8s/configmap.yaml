@@ -28,6 +28,16 @@ data:
   # AUTH_DISABLED: "true" instead — never set both at once.
   AUTH_ISSUER: "https://example.okta.com/oauth2/default"
   AUTH_AUDIENCE: "api://agent-platform"
+  # The UI's SPA client id (a public identifier, like the issuer
+  # above): the UI container renders it into config.json at startup
+  # from this ConfigMap (see ui-deployment.yaml). The issuer and
+  # audience come from AUTH_ISSUER / AUTH_AUDIENCE above — the UI
+  # entrypoint falls back to them, so no separate UI keys are needed.
+  # Set it to your SPA app's client id before applying; the committed
+  # value is a placeholder. Changing any of these three needs a pod
+  # restart (kubectl rollout restart deployment/agent-ui), not an
+  # image rebuild.
+  OIDC_CLIENT_ID: ""
   # Point at an in-cluster Ollama, or an external host. The API must reach it.
   OLLAMA_HOST: "http://ollama:11434"
   OLLAMA_MODEL: "qwen2.5:1.5b"

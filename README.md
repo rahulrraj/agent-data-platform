@@ -269,8 +269,7 @@ door — with Okta login working end to end:
 export AWS_PROFILE=<your SSO profile>
 export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
 export AUTH_AUDIENCE=api://<your api audience>
-export VITE_OIDC_ISSUER="$AUTH_ISSUER"
-export VITE_OIDC_CLIENT_ID=<the Okta SPA app's client id>
+export OIDC_CLIENT_ID=<the Okta SPA app's client id>
 
 deploy/local/run.sh build
 deploy/local/run.sh up      # UI at http://localhost:8501
@@ -291,8 +290,8 @@ Gemini-style accents. Streams replies token-by-token over `/api/chat`.
 cd src/ui && npm install && npm run dev    # http://localhost:5173
 ```
 
-`/api/*` is proxied to the API in dev; set `VITE_API_URL` for a deployed
-build. See `src/ui/README.md`.
+`/api/*` is proxied to the API in dev; the UI loads its OIDC/API
+config at runtime from `/config.json`. See `src/ui/README.md`.
 
 **Part 4 — Building on it.**
 
@@ -393,7 +392,7 @@ docker push <account>.dkr.ecr.us-east-1.amazonaws.com/agent-api-lambda:latest
 # it stays dev-only. A browser UI cannot sign AWS_IAM requests, so with
 # the default auth the CloudFront UI uses the JWT-authenticated path
 # (NONE + CloudFront + WAF) to call the API from a browser.
-# The deploy pipeline builds the UI with VITE_API_URL=<function_url>
+# The deploy pipeline writes the UI's /config.json with apiUrl=<function_url>
 # after apply, so the shipped UI points at the real API.
 aws lambda create-function --function-name agent-api \
   --package-type Image \

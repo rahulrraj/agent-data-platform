@@ -106,10 +106,10 @@ afterEach(() => {
 describe("getAuthConfig", () => {
   it("reads issuer/client-id/audience and strips a trailing slash", () => {
     const c = getAuthConfig({
-      VITE_OIDC_ISSUER: "https://example.okta.com/",
-      VITE_OIDC_CLIENT_ID: "cid",
-      VITE_OIDC_AUDIENCE: "aud",
-      DEV: false,
+      issuer: "https://example.okta.com/",
+      clientId: "cid",
+      audience: "aud",
+      authDisabled: false,
     });
     expect(c.issuer).toBe("https://example.okta.com");
     expect(c.clientId).toBe("cid");
@@ -119,23 +119,15 @@ describe("getAuthConfig", () => {
   });
 
   it("is unconfigured when issuer or client id is missing", () => {
-    expect(getAuthConfig({ DEV: false }).configured).toBe(false);
-    expect(
-      getAuthConfig({ VITE_OIDC_ISSUER: ISSUER, DEV: false }).configured
-    ).toBe(false);
-    expect(
-      getAuthConfig({ VITE_OIDC_CLIENT_ID: "cid", DEV: false }).configured
-    ).toBe(false);
+    expect(getAuthConfig({}).configured).toBe(false);
+    expect(getAuthConfig({ issuer: ISSUER }).configured).toBe(false);
+    expect(getAuthConfig({ clientId: "cid" }).configured).toBe(false);
   });
 
-  it("honors VITE_AUTH_DISABLED only in dev builds", () => {
-    expect(
-      getAuthConfig({ VITE_AUTH_DISABLED: "true", DEV: true }).authDisabled
-    ).toBe(true);
-    expect(
-      getAuthConfig({ VITE_AUTH_DISABLED: "true", DEV: false }).authDisabled
-    ).toBe(false);
-    expect(getAuthConfig({ DEV: true }).authDisabled).toBe(false);
+  it("honors authDisabled from the runtime config", () => {
+    expect(getAuthConfig({ authDisabled: true }).authDisabled).toBe(true);
+    expect(getAuthConfig({ authDisabled: false }).authDisabled).toBe(false);
+    expect(getAuthConfig({}).authDisabled).toBe(false);
   });
 });
 

@@ -32,11 +32,14 @@ AWS_REGION="${AWS_REGION:-us-east-1}"
 AGENT_MODEL_PROVIDER="${AGENT_MODEL_PROVIDER:-bedrock}"
 
 # Auth (fail-closed: the API refuses to start without these).
-# AUTH_ISSUER / AUTH_AUDIENCE are the API's settings; VITE_OIDC_ISSUER /
-# VITE_OIDC_CLIENT_ID are the UI's build-time settings — same tenant,
-# different variables, both required.
+# AUTH_ISSUER / AUTH_AUDIENCE are the API's settings; the UI reads the
+# same values at runtime from config.json, rendered by the entrypoint
+# from the UI container's env (see cmd_up) — nothing is baked into
+# the image anymore. OIDC_CLIENT_ID is the SPA app's client id, which
+# the API never needs.
 : "${AUTH_ISSUER:?set AUTH_ISSUER (e.g. https://<tenant>.oktapreview.com/oauth2/<auth-server-id>)}"
 : "${AUTH_AUDIENCE:?set AUTH_AUDIENCE (e.g. api://sandbox.example.com)}"
+: "${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID (the Okta SPA app client id)}"
 
 CAPABILITIES_PATH="${CAPABILITIES_PATH:-registry/capabilities.yaml}"
 # DATA_CONNECTIONS: either a file (DATA_CONNECTIONS_FILE) whose contents
@@ -60,15 +63,10 @@ build_api() {
 }
 
 build_ui() {
-    # The UI's Okta settings are build-time only; the Dockerfile takes
-    # them as build args (VITE_OIDC_ISSUER / VITE_OIDC_CLIENT_ID).
-    : "${VITE_OIDC_ISSUER:?set VITE_OIDC_ISSUER (same issuer as AUTH_ISSUER)}"
-    : "${VITE_OIDC_CLIENT_ID:?set VITE_OIDC_CLIENT_ID (the Okta SPA app client id)}"
-    docker build -t "$UI_IMAGE" -f "$REPO_DIR/src/ui/Dockerfile" \
-        --build-arg "VITE_OIDC_ISSUER=$VITE_OIDC_ISSUER" \
-        --build-arg "VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID" \
-        ${VITE_OIDC_AUDIENCE:+--build-arg "VITE_OIDC_AUDIENCE=$VITE_OIDC_AUDIENCE"} \
-        "$REPO_DIR"
+    # The UI image carries no settings: it loads them at runtime from
+    # /config.json, rendered at container start (see cmd_up). Build
+    # once, run anywhere — no build args.
+    docker build -t "$UI_IMAGE" -f "$REPO_DIR/src/ui/Dockerfile" "$REPO_DIR"
 }
 
 cmd_build() {
@@ -97,7 +95,21 @@ cmd_up() {
 
     # UI: nginx serving the production build on port 8080, reachable
     # only on the Docker network — the front door is the only way in.
-    docker run -d --name agent-ui --network "$NETWORK" "$UI_IMAGE"
+    # Its OIDC/API config is rendered into config.json at container
+    # start from these env vars (docker-entrypoint.sh): the issuer and
+    # audience are the API's values, the client id is the SPA app's.
+    # apiUrl stays empty here — the UI calls relative /api/* through
+    # the front door. AUTH_DISABLED is passed through only when set
+    # (the no-auth dev shortcut — never for a shared deployment).
+    UI_ENV=(
+        -e "OIDC_ISSUER=$AUTH_ISSUER"
+        -e "OIDC_CLIENT_ID=$OIDC_CLIENT_ID"
+        -e "OIDC_AUDIENCE=$AUTH_AUDIENCE"
+    )
+    if [[ -n "${AUTH_DISABLED:-}" ]]; then
+        UI_ENV+=(-e "AUTH_DISABLED=$AUTH_DISABLED")
+    fi
+    docker run -d --name agent-ui --network "$NETWORK" "${UI_ENV[@]}" "$UI_IMAGE"
 
     # Front door: nginx on host port 8501, the address registered in
     # Okta. Sends /api/* to the API container and everything else to

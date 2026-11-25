@@ -22,10 +22,13 @@ are the same environment variables in each.
 | 3. Kubernetes (kind) | Testing the real manifests + Ingress before any cloud | `https://agent-platform.example.com` |
 
 The UI is static files in every way: the only thing that changes is
-what serves them. Whatever serves them, two invariants hold: the
-bundle is built with that deployment's `VITE_OIDC_*` values baked in
-(changing them needs a rebuild), and the origin must be registered in
-Okta as a sign-in redirect URI **and** a Trusted Origin (CORS).
+what serves them. Whatever serves them, two invariants hold: the UI
+loads its OIDC/API config at runtime from `/config.json` — rendered
+from the deployment's environment (container env locally, the
+ConfigMap in k8s, `public/config.json` in dev) — so one image works
+in every environment and changing a value needs a restart, never a
+rebuild; and the origin must be registered in Okta as a sign-in
+redirect URI **and** a Trusted Origin (CORS).
 
 ## Shared prerequisites
 
@@ -58,8 +61,10 @@ python -m agent_api.main
 cd src/ui
 npm ci                          # once (node_modules is not committed —
                                 # a fresh checkout runs this first)
-VITE_OIDC_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id> \
-VITE_OIDC_CLIENT_ID=<the Okta SPA app's client id> \
+# Edit src/ui/public/config.json with your tenant values (issuer,
+# client id; apiUrl stays empty — Vite proxies /api/*):
+#   { "issuer": "https://<tenant>.oktapreview.com/oauth2/<auth-server-id>",
+#     "clientId": "<the Okta SPA app's client id>", ... }
 npm run dev
 ```
 
@@ -69,9 +74,8 @@ Open `http://localhost:5173` and sign in. Vite proxies `/api/*` to
 
 **No-auth dev shortcut** (never for a shared deployment): skip the
 Okta values and set `AUTH_DISABLED=true` for the API and
-`VITE_AUTH_DISABLED=true` for the UI. The UI flag is honored only in
-dev builds; production builds ignore it. Never set `AUTH_DISABLED`
-together with `AUTH_ISSUER` — pick one.
+`"authDisabled": true` in `src/ui/public/config.json` for the UI.
+Never set `AUTH_DISABLED` together with `AUTH_ISSUER` — pick one.
 
 **Providers:** Ollama is the default (`AGENT_MODEL_PROVIDER` unset):
 it needs Ollama running with `qwen2.5:1.5b` and `nomic-embed-text`
@@ -89,8 +93,7 @@ the short version:
 export AWS_PROFILE=<your SSO profile>
 export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
 export AUTH_AUDIENCE=api://<your api audience>
-export VITE_OIDC_ISSUER="$AUTH_ISSUER"
-export VITE_OIDC_CLIENT_ID=<the Okta SPA app's client id>
+export OIDC_CLIENT_ID=<the Okta SPA app's client id>
 
 deploy/local/run.sh build   # base images (ECR Public) + API + UI images
 deploy/local/run.sh up      # network + 3 containers, fresh AWS creds
@@ -101,7 +104,8 @@ Open `http://localhost:8501`. This is the setup Rahul ran on
 2026-11-24: login + chat worked end to end, which is the first live
 verification of the Okta login flow. Notes that bite: AWS credentials
 are short-lived (re-run `up` when Bedrock calls start failing), a UI
-settings change needs a rebuild, and capability changes need a rebuild
+settings change needs a re-run of `up` (the container re-renders
+`config.json` — no rebuild), and capability changes need a rebuild
 or a mounted registry file — all in the local README.
 
 ## Way 3: Kubernetes (kind)
@@ -118,18 +122,14 @@ kubectl -n ingress-nginx wait --for=condition=ready pod \
   --selector=app.kubernetes.io/component=controller --timeout=180s
 
 # 2. Images, tagged exactly as the manifests expect
-export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
-export AUTH_AUDIENCE=api://<your api audience>
-export VITE_OIDC_ISSUER="$AUTH_ISSUER"
-export VITE_OIDC_CLIENT_ID=<the Okta SPA app's client id>
 API_IMAGE=agent-data-platform:latest UI_IMAGE=agent-ui:latest \
   deploy/local/run.sh build
 kind load docker-image agent-data-platform:latest agent-ui:latest \
   --name agent-platform
 
 # 3. Tenant + secrets. Edit deploy/k8s/configmap.yaml: set AUTH_ISSUER /
-#    AUTH_AUDIENCE to your tenant (placeholders are example.okta.com),
-#    and AGENT_MODEL_PROVIDER to "bedrock" (Sonnet; the default ollama
+#    AUTH_AUDIENCE / OIDC_CLIENT_ID to your tenant (placeholders are
+#    example.okta.com / empty), and AGENT_MODEL_PROVIDER to "bedrock" (Sonnet; the default ollama
 #    has no server in this cluster, and the API pods stay not-ready
 #    without a model backend — readiness pings the model and the
 #    embeddings). AWS_REGION is already us-east-1 there.
@@ -203,10 +203,14 @@ fixed.
   unset (set them), or they are set to placeholders (set your tenant).
   Check with `kubectl -n agent-platform logs deploy/agent-api`, or
   the process output in Way 1.
-- **"Sign-in isn't configured" in the UI:** the bundle was built
-  without `VITE_OIDC_ISSUER` / `VITE_OIDC_CLIENT_ID`. Rebuild it
-  (Way 1: restart `npm run dev` with them set; Ways 2/3: rebuild the
-  image — a UI settings change always needs a rebuild).
+- **"Sign-in isn't configured" in the UI:** the UI's runtime config
+  (`/config.json`) has no issuer/client id. Check what the deployment
+  renders: Way 1 — `src/ui/public/config.json`; Way 2 — the env on
+  the `agent-ui` container (`docker inspect agent-ui`, then re-run
+  `run.sh up`); Way 3 — `OIDC_CLIENT_ID` in `configmap.yaml`, then
+  `kubectl -n agent-platform rollout restart deployment/agent-ui`
+  (a ConfigMap edit alone does not restart the pods). No rebuild is
+  needed on any way — only a restart.
 - **Login redirects back with an error / Okta rejects the redirect:**
   the origin is not registered in Okta, or not registered exactly
   (scheme + host + port must match `window.location.origin`).

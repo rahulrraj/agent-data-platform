@@ -207,11 +207,17 @@ jobs:
           echo "function_url=$(terraform output -raw function_url)" >> "$GITHUB_OUTPUT"
           echo "ui_url=$(terraform output -raw ui_url)" >> "$GITHUB_OUTPUT"
 
-      # The UI MUST be built AFTER the apply, with VITE_API_URL set to
-      # the Function URL: without it the bundle calls relative /api/*
-      # against its own CloudFront origin (S3 only), which returns HTML
-      # for /api/chat instead of JSON. Trailing slash trimmed so
-      # ${BASE}/api/... does not double-slash.
+      # The UI MUST be built AFTER the apply: it loads its config at
+      # runtime from /config.json (see src/ui/src/config.js), and the
+      # workflow writes that file into dist/ from the values the
+      # deploy knows — the Function URL as apiUrl, so the bundle does
+      # not call relative /api/* against its own CloudFront origin
+      # (S3 only), which returns HTML for /api/chat instead of JSON.
+      # Trailing slash trimmed so ${apiUrl}/api/... does not
+      # double-slash. The OIDC issuer/client id are NOT written: the
+      # Lambda stack has no AUTH_* settings (see TODO.md), so there
+      # are no values to write — until they exist the deployed UI
+      # shows "Sign-in isn't configured".
       # NOTE: with the default function_url_auth=AWS_IAM, a browser
       # cannot sign requests to the Function URL — see
       # deploy/terraform/README.md. NONE is dev-only.
@@ -230,9 +236,9 @@ jobs:
           FUNCTION_URL: ${{ steps.tf-out.outputs.function_url }}
         run: |
           FUNCTION_URL="${FUNCTION_URL%/}"
-          echo "Building UI with VITE_API_URL=$FUNCTION_URL"
           npm ci
-          VITE_API_URL="$FUNCTION_URL" npm run build
+          npm run build
+          printf '%s\n' "{\"issuer\": \"\", \"clientId\": \"\", \"audience\": \"\", \"apiUrl\": \"$FUNCTION_URL\", \"authDisabled\": false}" > dist/config.json
           aws s3 sync dist/ "s3://${{ steps.tf-out.outputs.bucket }}" --delete
           aws cloudfront create-invalidation \
             --distribution-id "${{ steps.tf-out.outputs.distribution }}" --paths "/*"

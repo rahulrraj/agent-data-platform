@@ -4,6 +4,7 @@ import {
   clearDiscoveryCache,
   storeTokens,
 } from "./auth.js";
+import { loadRuntimeConfig, resetRuntimeConfig } from "./config.js";
 
 function sseStream(byteChunks) {
   const encoder = new TextEncoder();
@@ -47,11 +48,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
   sessionStorage.clear();
   clearDiscoveryCache();
+  resetRuntimeConfig();
 });
 
 beforeEach(() => {
   sessionStorage.clear();
   clearDiscoveryCache();
+  resetRuntimeConfig();
 });
 
 describe("streamChat", () => {
@@ -296,8 +299,16 @@ describe("authorization headers and 401 handling (ADR 0008)", () => {
   });
 
   it("renews silently before a chat call when the token is expired", async () => {
-    vi.stubEnv("VITE_OIDC_ISSUER", "https://example.okta.com");
-    vi.stubEnv("VITE_OIDC_CLIENT_ID", "fake-client-id");
+    // The renewal needs the issuer/client id from the runtime config:
+    // load it with a stub fetch before the API mock goes in.
+    await loadRuntimeConfig(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        issuer: "https://example.okta.com",
+        clientId: "fake-client-id",
+      }),
+    }));
     storeTokens({ accessToken: "old", refreshToken: "rt-1", expiresIn: -10 });
     const tokenEndpoint = "https://example.okta.com/oauth2/v1/token";
     global.fetch = vi.fn(async (url) => {

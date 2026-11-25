@@ -53,6 +53,11 @@ docker push <registry>/agent-ui:latest
 
 - `api-deployment.yaml`: set the `image:` to your registry image.
 - `ui-deployment.yaml`: same for the UI image.
+- `configmap.yaml`: set `AUTH_ISSUER` / `AUTH_AUDIENCE` /
+  `OIDC_CLIENT_ID` to your tenant (the UI reads them at runtime from
+  `/config.json`, rendered at container start — changing them needs
+  `kubectl rollout restart deployment/agent-ui`, not an image
+  rebuild).
 - `ingress.yaml`: set `ingressClassName` to your controller
   (`nginx`, `gce`, `alb`, …) and `host:` to your domain.
 

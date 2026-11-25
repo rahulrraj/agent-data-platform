@@ -3,15 +3,44 @@ import { cleanup, render, screen, waitFor, act } from "@testing-library/react";
 import React from "react";
 import App from "./App.jsx";
 import { storeTokens } from "./auth.js";
+import { loadRuntimeConfig, resetRuntimeConfig } from "./config.js";
 
-beforeEach(() => {
+// Load the runtime config with a stub fetch (the App's mount effect
+// then reads the cache and fetches nothing). `values` overrides the
+// empty defaults.
+async function loadTestConfig(values = {}) {
+  resetRuntimeConfig();
+  await loadRuntimeConfig(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      issuer: "",
+      clientId: "",
+      audience: "",
+      apiUrl: "",
+      authDisabled: false,
+      ...values,
+    }),
+  }));
+}
+
+// Fake OIDC values for the gate tests (module scope: both the login
+// gate and the per-user-history describes use it).
+async function stubOidcConfig() {
+  await loadTestConfig({
+    issuer: "https://example.okta.com",
+    clientId: "fake-client-id",
+  });
+}
+
+beforeEach(async () => {
   localStorage.clear();
   sessionStorage.clear();
   vi.restoreAllMocks();
   // The test/dev bypass (ADR 0008): existing behavior tests run
-  // authenticated without OIDC config. Gate tests below unstub it
-  // and stub fake OIDC config instead.
-  vi.stubEnv("VITE_AUTH_DISABLED", "true");
+  // authenticated without OIDC config. Gate tests below reload the
+  // runtime config with fake OIDC values instead.
+  await loadTestConfig({ authDisabled: true });
   // jsdom does not implement scrollIntoView (App auto-scrolls to it).
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -24,6 +53,7 @@ afterEach(() => {
   vi.unstubAllGlobals?.();
   vi.unstubAllEnvs();
   sessionStorage.clear();
+  resetRuntimeConfig();
 });
 
 function healthOk() {
@@ -74,14 +104,8 @@ describe("App model pill (m-43)", () => {
 });
 
 describe("login gate (ADR 0008)", () => {
-  function stubOidcConfig() {
-    vi.unstubAllEnvs();
-    vi.stubEnv("VITE_OIDC_ISSUER", "https://example.okta.com");
-    vi.stubEnv("VITE_OIDC_CLIENT_ID", "fake-client-id");
-  }
-
   it("shows only the login screen and makes no API calls before login", async () => {
-    stubOidcConfig();
+    await stubOidcConfig();
     global.fetch = vi.fn(async () => healthOk());
     render(<App />);
     await waitFor(() =>
@@ -101,7 +125,7 @@ describe("login gate (ADR 0008)", () => {
   });
 
   it("shows the unconfigured message and makes no API calls when OIDC is unset", async () => {
-    vi.unstubAllEnvs();
+    await loadTestConfig({});
     global.fetch = vi.fn(async () => healthOk());
     render(<App />);
     await waitFor(() =>
@@ -112,7 +136,7 @@ describe("login gate (ADR 0008)", () => {
   });
 
   it("renders the app when a valid token is already stored", async () => {
-    stubOidcConfig();
+    await stubOidcConfig();
     storeTokens({ accessToken: "tok-1", expiresIn: 3600 });
     global.fetch = vi.fn(async (url) => {
       if (String(url).includes("/api/health")) return healthOk();
@@ -133,7 +157,7 @@ describe("login gate (ADR 0008)", () => {
   });
 
   it("routes back to the login gate and drops tokens on a 401", async () => {
-    stubOidcConfig();
+    await stubOidcConfig();
     storeTokens({ accessToken: "tok-1", expiresIn: 3600 });
     global.fetch = vi.fn(async () => ({ ok: false, status: 401 }));
     render(<App />);
@@ -147,7 +171,7 @@ describe("login gate (ADR 0008)", () => {
   });
 
   it("shows a callback error on the login screen and strips the query string", async () => {
-    stubOidcConfig();
+    await stubOidcConfig();
     window.history.pushState(
       {},
       "",
@@ -215,9 +239,7 @@ describe("per-user history reconciliation", () => {
   });
 
   it("login as a different user drops the previous user's sessions", async () => {
-    vi.unstubAllEnvs();
-    vi.stubEnv("VITE_OIDC_ISSUER", "https://example.okta.com");
-    vi.stubEnv("VITE_OIDC_CLIENT_ID", "fake-client-id");
+    await stubOidcConfig();
     storeTokens({ accessToken: "tok-1", expiresIn: 3600, principal: "alice" });
     seedLocal([
       { id: "alice-s", title: "Alice chat", messages: [], updatedAt: 2, owner: "alice" },
