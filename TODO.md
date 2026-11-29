@@ -329,7 +329,8 @@ can move.
   since then: `53fd946` (UI ARG-before-FROM fix + Ingress no-access-log)
   + TODO note `b5e201f` + `b24befa` (runtime UI config via /config.json)
   + TODO note `7a88992` + `c3f44ac` (k8s base + overlays/sandbox layout)
-  + `c559806` (sandbox overlay sample files). Note: the push worked with the stored credential, so the Nov 15
+  + `c559806` (sandbox overlay sample files) + `2dffc69` (samples
+  under their real names). Note: the push worked with the stored credential, so the Nov 15
   PAT-expiry warning is stale — the credential is valid as of
   2026-11-25. Push on Rahul's word via the connector API script
   `~/workspace/gh_api_push.py` (git HTTPS cannot use the vault
