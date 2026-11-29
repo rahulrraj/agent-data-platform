@@ -127,7 +127,7 @@ API_IMAGE=agent-data-platform:latest UI_IMAGE=agent-ui:latest \
 kind load docker-image agent-data-platform:latest agent-ui:latest \
   --name agent-platform
 
-# 3. Tenant + secrets. Edit deploy/k8s/configmap.yaml: set AUTH_ISSUER /
+# 3. Tenant + secrets. Edit deploy/k8s/base/configmap.yaml: set AUTH_ISSUER /
 #    AUTH_AUDIENCE / OIDC_CLIENT_ID to your tenant (placeholders are
 #    example.okta.com / empty), and AGENT_MODEL_PROVIDER to "bedrock" (Sonnet; the default ollama
 #    has no server in this cluster, and the API pods stay not-ready
@@ -135,9 +135,9 @@ kind load docker-image agent-data-platform:latest agent-ui:latest \
 #    embeddings). AWS_REGION is already us-east-1 there.
 #    The namespace first: the Secret needs it to exist (step 5 applies
 #    it again, harmlessly).
-kubectl apply -f deploy/k8s/namespace.yaml
+kubectl apply -f deploy/k8s/base/namespace.yaml
 #    Then the Secret — the in-cluster Postgres user/password are both
-#    `agent` (see postgres-statefulset.yaml; dev only, never prod).
+#    `agent` (see overlays/sandbox/postgres-statefulset.yaml; dev only, never prod).
 #    Bedrock needs short-lived keys from your SSO profile (same source
 #    as the container run); they expire, so re-run this command and
 #    `kubectl -n agent-platform rollout restart deployment/agent-api`
@@ -159,20 +159,14 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -addext "subjectAltName=DNS:agent-platform.example.com"
 kubectl -n agent-platform create secret tls agent-platform-tls \
   --cert=tls.crt --key=tls.key
-#    Uncomment the tls: block in deploy/k8s/ingress.yaml (it references
+#    Uncomment the tls: block in deploy/k8s/base/ingress.yaml (it references
 #    secretName agent-platform-tls).
 
-# 5. Apply — file by file, NOT `kubectl apply -k`: the kustomization
-#    includes secret.yaml, which is an untracked local-only template
-#    (absent in a fresh clone, and the committed copy must never be
-#    applied with its placeholder password).
-kubectl apply -f deploy/k8s/namespace.yaml
-kubectl apply -f deploy/k8s/configmap.yaml
-kubectl apply -f deploy/k8s/postgres-statefulset.yaml
-kubectl apply -f deploy/k8s/serviceaccount.yaml
-kubectl apply -f deploy/k8s/api-deployment.yaml
-kubectl apply -f deploy/k8s/ui-deployment.yaml
-kubectl apply -f deploy/k8s/ingress.yaml
+# 5. Apply — the sandbox overlay (base + in-cluster Postgres).
+#    The old file-by-file apply is gone: the overlay's kustomization
+#    does not include secret.yaml (created in step 3), so `apply -k`
+#    is safe here.
+kubectl apply -k deploy/k8s/overlays/sandbox
 
 # 6. Host entry + Okta registration
 echo "127.0.0.1 agent-platform.example.com" | sudo tee -a /etc/hosts

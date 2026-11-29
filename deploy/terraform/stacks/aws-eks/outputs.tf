@@ -19,7 +19,7 @@ output "ecr_ui_repository_url" {
 }
 
 output "irsa_role_arn" {
-  description = "IRSA role ARN for the API pods' ServiceAccount (the pipeline annotates deploy/k8s/serviceaccount.yaml with this value)."
+  description = "IRSA role ARN for the API pods' ServiceAccount (the pipeline annotates deploy/k8s/base/serviceaccount.yaml with this value)."
   value       = module.iam_api_irsa.role_arn
 }
 

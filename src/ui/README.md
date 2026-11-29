@@ -90,7 +90,7 @@ was available to run the image, so an untested proxy was not shipped).
 Deploy it only in one of these two shapes:
 
 1. **Behind an `/api`-routing front door** (the supported shape): the k8s
-   Ingress in `deploy/k8s/ingress.yaml` routes `/api/*` to the API and
+   Ingress in `deploy/k8s/base/ingress.yaml` routes `/api/*` to the API and
    everything else to the UI, or a CloudFront distribution with an
    `/api/*` behavior pointing at the API origin. The bundle then uses
    relative `/api/*` URLs.

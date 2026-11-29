@@ -73,7 +73,7 @@ controller to already be installed in the cluster.
   1.9.0 locally for matching plans.
 - For the Lambda stack: nothing else. For the EKS stack: `kubectl`, an
   existing EKS cluster, and an NGINX ingress controller installed in
-  the cluster before the `deploy/k8s/ingress.yaml` Ingress routes
+  the cluster before the `deploy/k8s/base/ingress.yaml` Ingress routes
   traffic (the manifests assume one exists; installing it is a
   one-time cluster step, not Terraform). The EKS stack also needs the
   cluster's name as the `EKS_CLUSTER_NAME` repo variable (GitHub
@@ -292,7 +292,7 @@ EKS manifest deploy (after `terraform apply` + `aws eks update-kubeconfig`):
 # template (the real Secret is created below, BEFORE the Deployments —
 # pods reference it via secretKeyRef, so Deployments applied first sit
 # in CreateContainerConfigError until it appears).
-cp -r deploy/k8s /tmp/k8s-deploy
+cp -r deploy/k8s/base /tmp/k8s-deploy
 sed -i "s|agent-data-platform:latest|<ecr-api-url>:<tag>|" /tmp/k8s-deploy/api-deployment.yaml
 sed -i "s|agent-ui:latest|<ecr-ui-url>:<tag>|" /tmp/k8s-deploy/ui-deployment.yaml
 sed -i 's|AGENT_MODEL_PROVIDER: "ollama"|AGENT_MODEL_PROVIDER: "gemini"|' /tmp/k8s-deploy/configmap.yaml
@@ -322,7 +322,7 @@ kubectl -n agent-platform rollout status deployment/agent-ui --timeout=10m
 ⚠ The Ingress above serves **plaintext HTTP** as committed (no
 `tls:` block). Do not point real DNS at it until TLS is configured
 via cert-manager — see the warning in `deploy/k8s/README.md` and the
-commented `tls:` block in `deploy/k8s/ingress.yaml`.
+commented `tls:` block in `deploy/k8s/base/ingress.yaml`.
 
 ## Migrating an existing EKS stack to app-only (state hazard)
 

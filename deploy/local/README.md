@@ -6,7 +6,7 @@ This is the container path of the local run guide — the other two ways
 Three containers on one Docker network: the API, the UI (nginx serving
 the production build), and an nginx front door that routes `/api/*` to
 the API and everything else to the UI — the local equivalent of the k8s
-Ingress (`deploy/k8s/ingress.yaml`). This is the documented form of the
+Ingress (`deploy/k8s/base/ingress.yaml`). This is the documented form of the
 setup Rahul ran on 2026-11-24: login + chat worked end to end through
 it, which is the first live verification of the Okta login flow (see
 `TODO.md`, "Live Okta verification").

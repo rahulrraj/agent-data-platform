@@ -51,7 +51,7 @@ is the map for the rest.
 
 | Document | What it is |
 | --- | --- |
-| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): selective apply order, in-cluster Postgres vs. managed database, TLS warning |
+| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay, selective apply order, in-cluster Postgres vs. managed database, TLS warning |
 | [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS), state backend, pipelines/OIDC, GitLab CI, first deployment, EKS state-migration hazard, known follow-ups |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
 

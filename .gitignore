@@ -23,4 +23,4 @@ src/ui/node_modules/
 # previously tracked with a well-known default password. Note: gitignore
 # does not untrack an already-tracked file, so it was also removed from
 # the index with `git rm --cached` (the file stays on disk locally).
-deploy/k8s/secret.yaml
+deploy/k8s/overlays/sandbox/secret.yaml

@@ -365,7 +365,7 @@ Postgres already exist outside the stack — it takes the existing
 cluster's name (`EKS_CLUSTER_NAME`) and an existing Postgres DSN
 (`TF_VAR_postgres_dsn`) as inputs and creates only the ECR repos, the
 cluster's OIDC provider, and an IRSA role for the API pods
-(`deploy/k8s/serviceaccount.yaml`, annotated by the deploy workflow
+(`deploy/k8s/base/serviceaccount.yaml`, annotated by the deploy workflow
 with the role ARN; the API Deployment runs as that ServiceAccount).
 See `deploy/terraform/README.md` — including the state-migration
 hazard if you are upgrading a stack that used to provision the

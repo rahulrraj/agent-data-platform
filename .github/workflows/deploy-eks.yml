@@ -173,7 +173,7 @@ jobs:
       ENVIRONMENT: ${{ vars.ENVIRONMENT || 'dev' }}
       TF_VAR_gemini_api_key: ${{ secrets.TF_VAR_gemini_api_key }}
       TF_VAR_data_connections: ${{ secrets.TF_VAR_data_connections }}
-      # Ingress host for deploy/k8s/ingress.yaml. Set the INGRESS_HOST
+      # Ingress host for deploy/k8s/base/ingress.yaml. Set the INGRESS_HOST
       # repo variable to a real domain before deploying; the fallback
       # is the committed placeholder, which routes no real traffic.
       INGRESS_HOST: ${{ vars.INGRESS_HOST || 'agent-platform.example.com' }}
@@ -245,7 +245,9 @@ jobs:
           if [ -n "$TF_VAR_gemini_api_key" ]; then echo "::add-mask::$TF_VAR_gemini_api_key"; fi
           if [ -n "${TF_VAR_data_connections:-}" ]; then echo "::add-mask::${TF_VAR_data_connections:-}"; fi
           # Temp copies only — the committed manifests keep placeholders.
-          rm -rf /tmp/k8s-deploy && cp -r "$GITHUB_WORKSPACE/deploy/k8s" /tmp/k8s-deploy
+          # Only base/ is copied: the sandbox overlay (in-cluster
+          # Postgres, secret template) is NOT for this cluster.
+          rm -rf /tmp/k8s-deploy && cp -r "$GITHUB_WORKSPACE/deploy/k8s/base" /tmp/k8s-deploy
           sed -i "s|agent-data-platform:latest|$API_IMAGE|" /tmp/k8s-deploy/api-deployment.yaml
           sed -i "s|agent-ui:latest|$UI_IMAGE|" /tmp/k8s-deploy/ui-deployment.yaml
           sed -i "s|AGENT_MODEL_PROVIDER: \"ollama\"|AGENT_MODEL_PROVIDER: \"$MODEL_PROVIDER\"|" /tmp/k8s-deploy/configmap.yaml

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Standalone dev/sandbox cluster (kind): the shared base plus the
+# in-cluster Postgres conversation store. Apply with:
+#   kubectl apply -k deploy/k8s/overlays/sandbox
+# Terraform-managed clusters do NOT use this overlay: they skip the
+# in-cluster Postgres (managed Postgres instead) and apply the base
+# files selectively — see deploy/terraform/README.md.
+# Environment-specific files (a mounted capability registry, the
+# DATA_CONNECTIONS secret data, an IRSA role reference) also belong in
+# this overlay, not in base/.
+resources:
+  - ../../base
+  - postgres-statefulset.yaml

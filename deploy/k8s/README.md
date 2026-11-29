@@ -4,39 +4,51 @@ The same manifests run on EKS, GKE, AKS, or on-prem — that is the
 cloud-agnostic story. You need a cluster, an ingress controller, and a
 container registry.
 
+## Layout: base + overlays
+
+- `base/` — shared, environment-independent manifests: namespace,
+  ServiceAccount, ConfigMap, API + UI Deployments, Ingress, and its
+  kustomization. Every environment applies these.
+- `overlays/sandbox/` — standalone dev/sandbox cluster (kind): the
+  in-cluster Postgres StatefulSet, the local-only `secret.yaml`
+  template, and a kustomization that bases on `../../base`. Apply
+  with `kubectl apply -k deploy/k8s/overlays/sandbox`.
+- Environment-specific files (a mounted capability registry, the
+  DATA_CONNECTIONS secret data, an IRSA role reference) belong in an
+  overlay, not in `base/`.
+
 ## ⚠ Read before `kubectl apply -k`
 
-`kubectl apply -k deploy/k8s/` applies **everything** in the
-kustomization, including two things you usually do NOT want:
+`kubectl apply -k deploy/k8s/overlays/sandbox` applies the base plus
+the in-cluster Postgres. That is what a standalone dev cluster
+wants. Two things to know:
 
-- **`secret.yaml` — the placeholder Secret.** It is a local-only
+- **`secret.yaml` is NOT in any kustomization.** It is a local-only
   template (untracked in git; in a fresh clone it does not exist at
-  all, so kustomize fails on the missing file until you recreate it
-  from §3 or skip it). Its DSN password is deliberately
-  non-functional (`REPLACE-ME-BEFORE-APPLYING`). Applying it as-is
-  gives pods that cannot connect — and anyone who once applied the
-  old tracked version got the well-known default password
-  `agent:agent`. Create the real Secret via §3 instead.
-- **`postgres-statefulset.yaml` — in-cluster Postgres.** The
-  Terraform EKS workflow deliberately SKIPS this file (an existing
-  Postgres, supplied to the app-only EKS stack as its `postgres_dsn`
-  input, is the conversation store) and creates the Secret
-  from Terraform outputs instead. If you `apply -k` on a
-  Terraform-managed cluster, you get a second, empty Postgres that
-  nothing should point at — and a Secret that points at it.
+  all). Its DSN password is deliberately
+  non-functional (`REPLACE-ME-BEFORE-APPLYING`). Create the real
+  Secret via §3 instead — never apply the template.
+- **Terraform-managed clusters must NOT use the sandbox overlay.**
+  The Terraform EKS workflow deliberately SKIPS the in-cluster
+  Postgres file (an existing Postgres, supplied to the app-only EKS
+  stack as its `postgres_dsn` input, is the conversation store) and
+  creates the Secret from Terraform outputs instead. If you apply
+  the sandbox overlay on a Terraform-managed cluster, you get a
+  second, empty Postgres that nothing should point at.
 
 For a Terraform-managed cluster, use the selective apply in
 `deploy/terraform/README.md` (namespace → ServiceAccount → Secret →
-configmap → Deployments → Ingress), never the bare `-k`. The bare `-k` is only
-for a standalone dev cluster that genuinely wants in-cluster Postgres.
+configmap → Deployments → Ingress), never the sandbox overlay. The
+sandbox overlay is only for a standalone dev cluster that genuinely
+wants in-cluster Postgres.
 
 ## ⚠ TLS: this template serves plaintext HTTP
 
-`ingress.yaml` as committed has no `tls:` block and no cert-manager
+`base/ingress.yaml` as committed has no `tls:` block and no cert-manager
 annotation — the API is served over plaintext HTTP. That is fine for
 a local/dev cluster, but **do not expose real traffic through it**:
 install cert-manager, add the (commented) annotation + `tls:` block
-in `ingress.yaml` with a real host and ClusterIssuer, and only then
+in `base/ingress.yaml` with a real host and ClusterIssuer, and only then
 point DNS at it. The Terraform EKS workflow substitutes the host but
 adds no TLS either, so the same warning applies to that path.
 
@@ -51,14 +63,14 @@ docker push <registry>/agent-ui:latest
 
 ## 2. Point the manifests at your images and domain
 
-- `api-deployment.yaml`: set the `image:` to your registry image.
-- `ui-deployment.yaml`: same for the UI image.
-- `configmap.yaml`: set `AUTH_ISSUER` / `AUTH_AUDIENCE` /
+- `base/api-deployment.yaml`: set the `image:` to your registry image.
+- `base/ui-deployment.yaml`: same for the UI image.
+- `base/configmap.yaml`: set `AUTH_ISSUER` / `AUTH_AUDIENCE` /
   `OIDC_CLIENT_ID` to your tenant (the UI reads them at runtime from
   `/config.json`, rendered at container start — changing them needs
   `kubectl rollout restart deployment/agent-ui`, not an image
   rebuild).
-- `ingress.yaml`: set `ingressClassName` to your controller
+- `base/ingress.yaml`: set `ingressClassName` to your controller
   (`nginx`, `gce`, `alb`, …) and `host:` to your domain.
 
 ## 3. Fill in secrets (never commit real values)
@@ -76,26 +88,28 @@ reference it via `secretKeyRef`, so Deployments applied first sit in
 `CreateContainerConfigError` until the Secret appears (the deploy-eks
 workflow orders it this way for the same reason). For production, use
 external-secrets or your cloud's secret manager instead of the
-local-only `secret.yaml` template.
+local-only `secret.yaml` template (in `overlays/sandbox/`).
 
 ## 4. Apply
 
 Standalone dev cluster only (see the warnings at the top):
 
 ```bash
-kubectl apply -k deploy/k8s/
+kubectl apply -k deploy/k8s/overlays/sandbox
 ```
 
 Terraform-managed cluster: use the selective apply in
-`deploy/terraform/README.md` instead — it skips the in-cluster
-Postgres StatefulSet and the placeholder Secret.
+`deploy/terraform/README.md` instead — it applies the `base/` files
+one by one, skips the in-cluster Postgres StatefulSet and the
+placeholder Secret, and creates the real Secret from Terraform
+outputs.
 
 ## Notes
 
-- **Postgres**: the included StatefulSet is for dev/small prod. For real
-  workloads use RDS / Cloud SQL / Azure Database, drop
-  `postgres-statefulset.yaml` from the kustomization, and point
-  `POSTGRES_DSN` at the managed instance.
+- **Postgres**: the included StatefulSet (`overlays/sandbox/`) is for
+  dev/small prod. For real workloads use RDS / Cloud SQL / Azure
+  Database, drop it from the overlay, and point `POSTGRES_DSN` at the
+  managed instance.
 - **Ollama**: `OLLAMA_HOST` defaults to `http://ollama:11434` (in-cluster).
   Run Ollama in the cluster or point it at an external host. For Gemini,
   set `AGENT_MODEL_PROVIDER=gemini` and `GEMINI_API_KEY`. For Bedrock
@@ -108,12 +122,12 @@ Postgres StatefulSet and the placeholder Secret.
   share nothing. At thousands of capabilities this is fine; the vectors
   are small and rebuildable.
 - **TLS**: see the warning at the top — add the cert-manager
-  annotations + `tls:` block from `ingress.yaml` before real use;
+  annotations + `tls:` block from `base/ingress.yaml` before real use;
   as-is the Ingress serves plaintext HTTP.
-- **AWS_REGION**: `configmap.yaml` sets it (the deploy-eks workflow
+- **AWS_REGION**: `base/configmap.yaml` sets it (the deploy-eks workflow
   substitutes the real region). A region alone grants no Bedrock
   access — pods assume the IRSA role via the `agent-api`
-  ServiceAccount (`serviceaccount.yaml`, annotated by the deploy
+  ServiceAccount (`base/serviceaccount.yaml`, annotated by the deploy
   workflow with the Terraform stack's `irsa_role_arn` output; the
   API Deployment sets `serviceAccountName: agent-api`). The
   ServiceAccount must be applied before the Deployments, or the API

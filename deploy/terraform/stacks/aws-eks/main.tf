@@ -13,19 +13,19 @@
 #   the Lambda stack's repo) so the two stacks stay co-deployable.
 # - The cluster's OIDC identity provider + an IRSA role the API pods
 #   assume for Bedrock (bedrock:InvokeModel, scoped to the two
-#   configured models). The ServiceAccount itself lives in deploy/k8s/
+#   configured models). The ServiceAccount itself lives in deploy/k8s/base/
 #   (serviceaccount.yaml) and is annotated by the pipeline from the
 #   irsa_role_arn output — the workload stays defined by the manifests.
 #
-# The workload itself stays defined by deploy/k8s/ — this stack does
+# The workload itself stays defined by deploy/k8s/base/ — this stack does
 # NOT duplicate the Deployment/Service/Ingress spec. The deploy
 # pipeline applies those manifests to this cluster with the ECR image
 # URLs substituted in.
 #
 # Differences from the Lambda stack, stated plainly:
-# - The UI runs in-cluster (nginx, per deploy/k8s/ui-deployment.yaml),
+# - The UI runs in-cluster (nginx, per deploy/k8s/base/ui-deployment.yaml),
 #   so this stack does NOT create the S3 + CloudFront frontend module.
-# - The in-cluster Postgres StatefulSet in deploy/k8s is NOT applied:
+# - The in-cluster Postgres StatefulSet in deploy/k8s/overlays/sandbox is NOT applied:
 #   Postgres already exists outside this stack; its DSN comes in as
 #   the postgres_dsn variable and the pipeline points the k8s Secret
 #   at it.
@@ -113,7 +113,7 @@ resource "aws_iam_openid_connect_provider" "this" {
 }
 
 # IRSA role for the API pods: assumed via the ServiceAccount
-# deploy/k8s/serviceaccount.yaml (namespace agent-platform, name
+# deploy/k8s/base/serviceaccount.yaml (namespace agent-platform, name
 # agent-api) — the subject below must match that file exactly.
 # No managed policies: pods need nothing from AWS except Bedrock
 # invoke, which the iam module attaches when enabled.
