@@ -1,0 +1,34 @@
+# SAMPLE — mounted capability registry for the sandbox overlay.
+#
+# Copy to capabilities.yaml and fill in your own entries. This file is
+# NOT applied by any kustomization: it is a shape reference only.
+#
+# To actually use a mounted registry, mount the ConfigMap into the API
+# pod and set CAPABILITIES_PATH to the mount path (default
+# registry/capabilities.yaml) — the volume + volumeMount wiring is not
+# part of this sample. The registry format (see doc/data-capabilities.md):
+# the model supplies parameter VALUES only; queries, paths, and
+# connections are fixed here; mode is always "read"; `connection`
+# names a key in DATA_CONNECTIONS. Secrets never go in this file.
+#
+# The entry below is an example from the repo's own registry
+# (registry/capabilities.yaml) — replace it with your capabilities.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-platform-capabilities
+  namespace: agent-platform
+data:
+  capabilities.yaml: |
+    capabilities:
+      - id: customer_by_id
+        description: "Look up a customer's name, tier, and region by customer ID"
+        kind: snowflake
+        connection: snowflake_analytics
+        mode: read
+        parameters:
+          customer_id:
+            type: string
+            required: true
+            description: "Customer ID, e.g. C-123"
+        query: "SELECT name, tier, region FROM dim_customers WHERE customer_id = %(customer_id)s"

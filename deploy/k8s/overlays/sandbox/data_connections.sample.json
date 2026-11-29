@@ -1,0 +1,11 @@
+{
+  "snowflake_analytics": {
+    "account": "xy12345.us-east-1",
+    "user": "YOUR_USER",
+    "password": "REPLACE-ME",
+    "warehouse": "YOUR_WAREHOUSE",
+    "database": "YOUR_DATABASE",
+    "schema": "YOUR_SCHEMA",
+    "role": "YOUR_ROLE"
+  }
+}

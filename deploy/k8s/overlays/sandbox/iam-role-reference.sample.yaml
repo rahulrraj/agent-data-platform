@@ -1,0 +1,22 @@
+# SAMPLE — IRSA role reference for the sandbox overlay.
+#
+# Copy to iam-role-reference.yaml and fill in your values. This file is
+# documentation, not a manifest to apply: the role itself is created by
+# the Terraform EKS stack (or by hand), and the ServiceAccount in base/
+# is annotated with its ARN (base/serviceaccount.yaml).
+#
+# Trust: the role must trust the cluster's OIDC provider, with the
+# subject pinned to this exact namespace/name — rename one, rename both.
+# Policy: scoped Bedrock invoke only (see deploy/terraform/modules/iam —
+# the same actions, and the model ARNs in foundation-model +
+# inference-profile forms, computed from the two configured models).
+role_arn: arn:aws:iam::123456789012:role/REPLACE-ME
+trust:
+  oidc_provider_arn: arn:aws:iam::123456789012:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-ME
+  subject: system:serviceaccount:agent-platform:agent-api
+policy:
+  actions:
+    - bedrock:InvokeModel
+    - bedrock:InvokeModelWithResponseStream
+  resources:
+    - REPLACE-ME
