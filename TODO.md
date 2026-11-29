@@ -326,7 +326,8 @@ can move.
   `1ab22a7` (pushed 2026-11-25, verified — the Lambda existing-VPC
   change + TODO note, both replayed with identical SHAs). Local-only
   since then: `53fd946` (UI ARG-before-FROM fix + Ingress no-access-log)
-  + TODO note `b5e201f` + `b24befa` (runtime UI config via /config.json).
+  + TODO note `b5e201f` + `b24befa` (runtime UI config via /config.json)
+  + TODO note `7a88992` + `c3f44ac` (k8s base + overlays/sandbox layout).
   Note: the push worked with the stored credential, so the Nov 15
   PAT-expiry warning is stale — the credential is valid as of
   2026-11-25. Push on Rahul's word via the connector API script
