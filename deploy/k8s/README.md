@@ -15,12 +15,13 @@ container registry.
   with `kubectl apply -k deploy/k8s/overlays/sandbox`.
 - Environment-specific files (a mounted capability registry, the
   DATA_CONNECTIONS secret data, an IRSA role reference) belong in an
-  overlay, not in `base/`. Samples for the three live alongside:
-  `capabilities.sample.yaml`, `data_connections.sample.json`,
-  `iam-role-reference.sample.yaml` — copy one, fill in real values,
-  and wire it up; no kustomization applies them, so they are
-  shape references only. (`data_connections` takes a `private_key`
-  instead of `password` where you have one — preferred.)
+  overlay, not in `base/`. The three live alongside as samples with
+  placeholder values: `capabilities.yaml`,
+  `data_connections.json`, `iam-role-reference.yaml` — fill in real
+  values and add them to the overlay kustomization when they are real;
+  until then they are shape references only, and no kustomization
+  applies them. (`data_connections` takes a `private_key` instead of
+  `password` where you have one — preferred.)
 
 ## ⚠ Read before `kubectl apply -k`
 

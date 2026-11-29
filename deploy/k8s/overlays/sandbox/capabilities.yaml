@@ -1,7 +1,8 @@
 # SAMPLE — mounted capability registry for the sandbox overlay.
 #
-# Copy to capabilities.yaml and fill in your own entries. This file is
-# NOT applied by any kustomization: it is a shape reference only.
+# This file holds the place of the real capabilities.yaml: replace the
+# example entry with your own capabilities. It is NOT applied by any
+# kustomization: it is a shape reference only.
 #
 # To actually use a mounted registry, mount the ConfigMap into the API
 # pod and set CAPABILITIES_PATH to the mount path (default

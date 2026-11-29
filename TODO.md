@@ -29,13 +29,13 @@ can move.
   warning is retired. References updated: run-locally Way 3, k8s
   README, deploy-eks workflow (now copies `base/` to
   /tmp/k8s-deploy), terraform README + aws-eks comments, root/UI
-  READMEs. Samples added 2026-11-29 for the laptop's three sandbox
-  files (capabilities.sample.yaml, data_connections.sample.json,
-  iam-role-reference.sample.yaml) — shapes only, placeholders, not
-  applied by any kustomization; the laptop's real files still live
-  only on Rahul's laptop. NOT verified here: no kubectl/kustomize on
-  this VM, so `apply -k` is untested until the next kind/EKS apply;
-  YAML-parse + resource-resolution checks only.
+  READMEs. Samples kept 2026-11-29 for the laptop's three sandbox
+  files, under the same names as the laptop layout
+  (capabilities.yaml, data_connections.json, iam-role-reference.yaml)
+  — placeholder content, not applied by any kustomization; replace
+  with the laptop's real files when shared. NOT verified here: no
+  kubectl/kustomize on this VM, so `apply -k` is untested until the
+  next kind/EKS apply; YAML-parse + resource-resolution checks only.
 
 - UI build args + Ingress logging (2026-11-25): `src/ui/Dockerfile` —
   the four `ARG VITE_*` were declared before the first `FROM`, so they

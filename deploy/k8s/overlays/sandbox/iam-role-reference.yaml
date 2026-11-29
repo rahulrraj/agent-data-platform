@@ -1,9 +1,9 @@
 # SAMPLE — IRSA role reference for the sandbox overlay.
 #
-# Copy to iam-role-reference.yaml and fill in your values. This file is
-# documentation, not a manifest to apply: the role itself is created by
-# the Terraform EKS stack (or by hand), and the ServiceAccount in base/
-# is annotated with its ARN (base/serviceaccount.yaml).
+# Fill in your values. This file is documentation, not a manifest to
+# apply: the role itself is created by the Terraform EKS stack (or by
+# hand), and the ServiceAccount in base/ is annotated with its ARN
+# (base/serviceaccount.yaml).
 #
 # Trust: the role must trust the cluster's OIDC provider, with the
 # subject pinned to this exact namespace/name — rename one, rename both.
