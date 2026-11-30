@@ -330,10 +330,11 @@ can move.
   identical SHAs: UI ARG-before-FROM fix + Ingress no-access-log,
   runtime UI config via /config.json, k8s base + overlays/sandbox
   layout, sandbox sample files under their real names, plus TODO
-  notes). Nothing local-only. Note: the push worked with the stored
-  credential, so the Nov 15 PAT-expiry warning is stale — the
-  credential is valid as of 2026-11-29. Push on Rahul's word via the
-  connector API script
+  notes). Local-only since then: `eed93ae` (Crossplane cloud
+  resources: ECR repos + IRSA role, sandbox-preview). Note: the push
+  worked with the stored credential, so the Nov 15 PAT-expiry warning
+  is stale — the credential is valid as of 2026-11-29. Push on Rahul's
+  word via the connector API script
   `~/workspace/gh_api_push.py` (git HTTPS cannot use the vault
   credential). Merging the branch is Rahul's later call.
 
