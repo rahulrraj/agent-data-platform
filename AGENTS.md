@@ -13,6 +13,13 @@ and blocked verifications. Review it when adding any implementation,
 and update it when your change closes an item, changes its status, or
 creates a new follow-up. Don't let it go stale.
 
+Deployment strategies and working standards live in
+`doc/deployment-strategies.md`. Read the relevant part before deploying
+or touching deployment wiring — it records which platform to run on,
+what each stack creates vs expects, and the working standards that
+prevent rework. When a back-and-forth shows a gap in it, amend it in
+the same change (see its Part 3).
+
 ## Architecture
 
 This repo follows `doc/hexagonal-architecture.md` for *structure* and
