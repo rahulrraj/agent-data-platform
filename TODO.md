@@ -349,7 +349,8 @@ can move.
   plus TODO notes). Local-only since then: `88a3745`
   (deployment-strategies doc) + `ea8d775` (review is trigger-based,
   not scheduled) + `27e5ba8` (AGENTS.md references the standards
-  doc). Note: the push worked with
+  doc). Pushed 2026-11-30, remote tip verified
+  `68f01e6efe1cd19e4d172239677007ca090400f3`. Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
