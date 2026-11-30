@@ -17,6 +17,20 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- Deployment strategies + working standards (2026-11-30):
+  `doc/deployment-strategies.md` — written from the Oct 1–Nov 30
+  back-and-forth review (photo loop excluded: it is the test loop,
+  not rework). Part 1: deployment strategy decisions (five ways to
+  run, front doors, images, config/secrets, control-plane resources,
+  Terraform stacks, pipelines, open decisions). Part 2: working
+  standards (approvals, verify-before-stating, commits/pushes,
+  frozen scope, secrets, files/naming, docs, reviews,
+  communication, sync between copies). Part 3: continuous review
+  process — trigger-based refinement in the same change, review at
+  every merge/push milestone plus a short monthly pass, Rahul's
+  decisions outrank the standards. Indexed in doc/README.md Part 5
+  and the root README doc table. Not verified live: a doc, no code.
+
 - Crossplane cloud resources (2026-11-30): `deploy/k8s/cloud_resources/sandbox-preview/` — `ecr.yaml` (two Observe-only ECR Repositories, API + UI) and `iam-role.yaml` (IRSA Role + Bedrock RolePolicy), from Rahul's laptop photos. Structure copied exactly. The AWS account is NOT kept in `iam-role.yaml`: it is a `${AWS_ACCOUNT_ID}` variable, resolved by deployment tooling at apply time and never stored in the file. The two OIDC provider IDs are placeholders (`REPLACE-WITH-OIDC-PROVIDER-ID-1/2`) — a photo cannot be trusted for 32-character IDs. Not verified live: no cluster/ArgoCD on this VM; YAML-parse + embedded-JSON checks only.
 
 - k8s base/overlays restructure (2026-11-29): `deploy/k8s/` is now

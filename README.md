@@ -568,6 +568,7 @@ own `Contents` section at the top. In book order:
 | `doc/evals.md` | Part 4 — Recorded eval set: golden capability-behavior cases, run offline with `python -m agent_api.evals` |
 | `doc/developer-guide.md` | Part 4 — Contributor handbook: layout, conventions, operations, sandbox quirks |
 | `deploy/k8s/README.md` | Part 5 — Kubernetes manifests: any cloud, selective apply, TLS warning |
+| `doc/deployment-strategies.md` | Part 5 — Deployment strategies and working standards: which platform to run on, what each stack creates vs expects, front doors, images, config/secrets, control-plane resources — plus the standards that prevent rework, and how they are reviewed and refined |
 | `deploy/terraform/README.md` | Part 5 — Terraform stacks (Lambda + app-only EKS), state backend, pipelines/OIDC, GitLab CI, first deployment, known follow-ups |
 | `doc/agent-lifecycle.md` | Part 6 — ADLC: stages, gates, and the ship checklist |
 | `doc/guardrails.md` | Part 6 — Guardrail catalog — enforced vs. planned, honestly marked |
