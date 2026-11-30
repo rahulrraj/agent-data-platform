@@ -343,7 +343,8 @@ can move.
   `ce6b4e7` (pushed 2026-11-30, verified — 5 commits replayed with
   identical SHAs: push note, Crossplane cloud resources ECR repos +
   IRSA role, account as a deploy-time variable in iam-role.yaml,
-  plus TODO notes). Nothing local-only. Note: the push worked with
+  plus TODO notes). Local-only since then: `88a3745`
+  (deployment-strategies doc). Note: the push worked with
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
