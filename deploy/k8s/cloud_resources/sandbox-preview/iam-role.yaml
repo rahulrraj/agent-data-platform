@@ -1,9 +1,9 @@
 # Crossplane (Upbound) IRSA role for the sandbox-preview cluster.
-# Structure copied from the laptop copy; the AWS account ID and the two
-# OIDC provider IDs are placeholders — a photo cannot be trusted for
-# 12- and 32-character IDs, and committed files keep real tenant values
-# out. Fill them from the laptop copy before applying; the role does
-# nothing until then.
+# Structure copied from the laptop copy. The AWS account is NOT kept
+# here: it is a ${AWS_ACCOUNT_ID} variable, resolved by deployment
+# tooling at apply time and never stored in the file. The two OIDC
+# provider IDs are placeholders — a photo cannot be trusted for
+# 32-character IDs. Fill them from the laptop copy before applying.
 apiVersion: iam.aws.upbound.io/v1beta1
 kind: Role
 metadata:
@@ -18,7 +18,7 @@ spec:
     name: default
   forProvider:
     description: "agent-data-platform API pods (agent-platform/agent-api): Bedrock invoke only"
-    permissionsBoundary: arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:policy/rrajtwo-rndpreview-app-irsa-boundary
+    permissionsBoundary: arn:aws:iam::${AWS_ACCOUNT_ID}:policy/rrajtwo-rndpreview-app-irsa-boundary
     assumeRolePolicy: |
       {
         "Version": "2012-10-17",
@@ -26,7 +26,7 @@ spec:
           {
             "Effect": "Allow",
             "Principal": {
-              "Federated": "arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-1"
+              "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-1"
             },
             "Action": "sts:AssumeRoleWithWebIdentity",
             "Condition": {
@@ -39,7 +39,7 @@ spec:
           {
             "Effect": "Allow",
             "Principal": {
-              "Federated": "arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-2"
+              "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-2"
             },
             "Action": "sts:AssumeRoleWithWebIdentity",
             "Condition": {
@@ -76,7 +76,7 @@ spec:
             "Effect": "Allow",
             "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
             "Resource": [
-              "arn:aws:bedrock:us-east-1:REPLACE-WITH-AWS-ACCOUNT-ID:inference-profile/us.anthropic.claude-sonnet-5-5",
+              "arn:aws:bedrock:us-east-1:${AWS_ACCOUNT_ID}:inference-profile/us.anthropic.claude-sonnet-5-5",
               "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-5",
               "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
             ]
