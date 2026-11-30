@@ -371,9 +371,11 @@ This file is a living document, not a one-time write. The process:
   commit, or the follow-up TODO note commit). The fix and the rule
   land together; a standard is never added in a separate "later" pass
   that never happens.
-- **Cadence.** Review this file at every merge / push milestone, and
-  in a short monthly pass: promote open decisions to decided, prune
-  rules that never fired, retire rules that no longer fit.
+- **Cadence.** Review this file at every merge / push milestone:
+  promote open decisions to decided, prune rules that never fired,
+  retire rules that no longer fit. No scheduled review — the
+  refinement happens in the flow of work, driven by the trigger
+  above, not by a calendar.
 - **Ownership.** The file is versioned in the repo like any other doc;
   changes follow the same commit / push flow. Rahul's decisions
   outrank the standards — the standards record his decisions, they

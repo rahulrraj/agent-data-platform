@@ -27,8 +27,9 @@ can move.
   frozen scope, secrets, files/naming, docs, reviews,
   communication, sync between copies). Part 3: continuous review
   process — trigger-based refinement in the same change, review at
-  every merge/push milestone plus a short monthly pass, Rahul's
-  decisions outrank the standards. Indexed in doc/README.md Part 5
+  every merge/push milestone, Rahul's decisions outrank the
+  standards. No scheduled review: refinement happens in the flow of
+  work, not by calendar. Indexed in doc/README.md Part 5
   and the root README doc table. Not verified live: a doc, no code.
 
 - Crossplane cloud resources (2026-11-30): `deploy/k8s/cloud_resources/sandbox-preview/` — `ecr.yaml` (two Observe-only ECR Repositories, API + UI) and `iam-role.yaml` (IRSA Role + Bedrock RolePolicy), from Rahul's laptop photos. Structure copied exactly. The AWS account is NOT kept in `iam-role.yaml`: it is a `${AWS_ACCOUNT_ID}` variable, resolved by deployment tooling at apply time and never stored in the file. The two OIDC provider IDs are placeholders (`REPLACE-WITH-OIDC-PROVIDER-ID-1/2`) — a photo cannot be trusted for 32-character IDs. Not verified live: no cluster/ArgoCD on this VM; YAML-parse + embedded-JSON checks only.
