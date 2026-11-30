@@ -13,6 +13,11 @@ container registry.
   in-cluster Postgres StatefulSet, the local-only `secret.yaml`
   template, and a kustomization that bases on `../../base`. Apply
   with `kubectl apply -k deploy/k8s/overlays/sandbox`.
+- `cloud_resources/<env>/` — Crossplane (Upbound) manifests for the AWS
+  resources the cluster consumes (ECR repos, IRSA role), synced by
+  ArgoCD. The sandbox-preview ECR repos are Observe-only (Terraform
+  already created them); the IRSA role is fully managed. Not applied
+  by any kustomization.
 - Environment-specific files (a mounted capability registry, the
   DATA_CONNECTIONS secret data, an IRSA role reference) belong in an
   overlay, not in `base/`. The three live alongside as samples with

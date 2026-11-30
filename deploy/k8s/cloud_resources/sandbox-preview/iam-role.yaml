@@ -1,0 +1,85 @@
+# Crossplane (Upbound) IRSA role for the sandbox-preview cluster.
+# Structure copied from the laptop copy; the AWS account ID and the two
+# OIDC provider IDs are placeholders — a photo cannot be trusted for
+# 12- and 32-character IDs, and committed files keep real tenant values
+# out. Fill them from the laptop copy before applying; the role does
+# nothing until then.
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: app-irsa-agent-data-platform
+  namespace: cloud-resources
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe", "Create", "Update", "Delete"]
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    description: "agent-data-platform API pods (agent-platform/agent-api): Bedrock invoke only"
+    permissionsBoundary: arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:policy/rrajtwo-rndpreview-app-irsa-boundary
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-1"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-1:sub": "system:serviceaccount:agent-platform:agent-api",
+                "oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-1:aud": "sts.amazonaws.com"
+              }
+            }
+          },
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::REPLACE-WITH-AWS-ACCOUNT-ID:oidc-provider/oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-2"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-2:sub": "system:serviceaccount:agent-platform:agent-api",
+                "oidc.eks.us-east-1.amazonaws.com/id/REPLACE-WITH-OIDC-PROVIDER-ID-2:aud": "sts.amazonaws.com"
+              }
+            }
+          }
+        ]
+      }
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicy
+metadata:
+  name: app-irsa-agent-data-platform-bedrock
+  namespace: cloud-resources
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe", "Create", "Update", "Delete"]
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    roleRef:
+      name: app-irsa-agent-data-platform
+    policy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "BedrockInvokeChatAndEmbeddings",
+            "Effect": "Allow",
+            "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+            "Resource": [
+              "arn:aws:bedrock:us-east-1:REPLACE-WITH-AWS-ACCOUNT-ID:inference-profile/us.anthropic.claude-sonnet-5-5",
+              "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-5",
+              "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v2:0"
+            ]
+          }
+        ]
+      }

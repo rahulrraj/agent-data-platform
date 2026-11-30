@@ -1,0 +1,41 @@
+apiVersion: ecr.aws.upbound.io/v1beta1
+kind: Repository
+metadata:
+  name: agent-data-platform
+  namespace: cloud-resources
+  annotations:
+    crossplane.io/external-name: agent-data-platform
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    region: us-east-1
+    imageTagMutability: MUTABLE
+    imageScanningConfiguration:
+      scanOnPush: true
+    encryptionConfiguration:
+      - encryptionType: AES256
+---
+apiVersion: ecr.aws.upbound.io/v1beta1
+kind: Repository
+metadata:
+  name: agent-data-platform-ui
+  namespace: cloud-resources
+  annotations:
+    crossplane.io/external-name: agent-data-platform-ui
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  providerConfigRef:
+    kind: ProviderConfig
+    name: default
+  forProvider:
+    region: us-east-1
+    imageTagMutability: MUTABLE
+    imageScanningConfiguration:
+      scanOnPush: true
+    encryptionConfiguration:
+      - encryptionType: AES256

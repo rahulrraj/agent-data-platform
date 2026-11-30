@@ -17,6 +17,8 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- Crossplane cloud resources (2026-11-30): `deploy/k8s/cloud_resources/sandbox-preview/` — `ecr.yaml` (two Observe-only ECR Repositories, API + UI) and `iam-role.yaml` (IRSA Role + Bedrock RolePolicy), from Rahul's laptop photos. Structure copied exactly; the AWS account ID and the two OIDC provider IDs are placeholders (`REPLACE-WITH-AWS-ACCOUNT-ID`, `...-OIDC-PROVIDER-ID-1/2`) — a photo cannot be trusted for 12- and 32-character IDs, and committed files keep real tenant values out. Fill them from the laptop copy before applying. Not verified live: no cluster/ArgoCD on this VM; YAML-parse + embedded-JSON checks only.
+
 - k8s base/overlays restructure (2026-11-29): `deploy/k8s/` is now
   base + overlays, from Rahul's laptop layout: `base/` holds the
   shared manifests (namespace, ServiceAccount, ConfigMap, API + UI
