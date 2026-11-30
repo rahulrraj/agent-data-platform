@@ -331,7 +331,8 @@ can move.
   runtime UI config via /config.json, k8s base + overlays/sandbox
   layout, sandbox sample files under their real names, plus TODO
   notes). Local-only since then: `eed93ae` (Crossplane cloud
-  resources: ECR repos + IRSA role, sandbox-preview). Note: the push
+  resources: ECR repos + IRSA role, sandbox-preview) + `92e840a`
+  (account as a deploy-time variable in iam-role.yaml). Note: the push
   worked with the stored credential, so the Nov 15 PAT-expiry warning
   is stale — the credential is valid as of 2026-11-29. Push on Rahul's
   word via the connector API script
