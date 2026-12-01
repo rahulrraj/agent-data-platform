@@ -36,7 +36,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, EKS, Lambda — steps included; the template for new projects (kind rehearsal steps live in the k8s README) |
+| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — the template for new projects (steps live in the `deploy/` READMEs) |
 | [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
@@ -55,7 +55,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless), steps included — a template for new projects |
+| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless) — a template for new projects |
 | [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, kind rehearsal, EKS steps, apply warnings, TLS warning, troubleshooting |
 | [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, first-deployment steps, pipelines/OIDC, GitLab CI |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
