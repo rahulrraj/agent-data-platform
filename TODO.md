@@ -424,7 +424,10 @@ can move.
   + `4630d11` (self-review fixes) + (this note commit — its SHA is
   recorded at the next push). Pushed 2026-12-01, remote tip verified
   `4353cedc7eebeb7ae73ab2e4c7ddd15d46ce9b03` (5 commits replayed
-  with identical SHAs). Note: the push worked
+  with identical SHAs). Local-only since then: `0a6d2f2`
+  (deployment-strategies concise map; working-standards split out;
+  EKS/Lambda steps moved to deploy READMEs) + (this note commit —
+  its SHA is recorded at the next push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
