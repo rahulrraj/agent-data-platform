@@ -24,7 +24,10 @@ can move.
   now four strategies (local without a container, local in a
   container, Kubernetes, serverless) plus a "Where things go" table,
   written as agent guidance like the developer guide — so an agent
-  creates the deployment pieces by itself. Part 2: working
+  creates the deployment pieces by itself. Framed as a reusable
+  template: a new project copies the file and replaces only the
+  project-specific values (model backend, identity provider, Secret
+  and image names, ports, sizes). Part 2: working
   standards (approvals, verify-before-stating, commits/pushes,
   frozen scope, secrets, files/naming, docs, reviews,
   communication, sync between copies). Part 3: continuous review

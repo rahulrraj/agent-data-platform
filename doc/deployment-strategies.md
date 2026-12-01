@@ -33,7 +33,16 @@ it locally (with and without a container), run it in Kubernetes, run
 it serverless. Written as agent guidance, like the developer guide
 says what file goes where for code: this file says what deployment
 piece goes where, so an agent writing code creates it by itself
-without being guided every time. Part 1 states the strategies; Part 2 is the working
+without being guided every time.
+
+**Template.** This file is a template for every project, not just
+this one. A new project copies it as-is and uses the same four
+strategies and the same placement rules. Replace only the
+project-specific values: the model backend, the identity provider,
+the Secret and image names, the ports, and the sizes. Everything
+else stays the same.
+
+Part 1 states the strategies; Part 2 is the working Part 2 is the working
 standards that came out of the Oct–Nov 2026 back-and-forth — the
 rules that stop the same rework happening again, on this project or
 the next.
@@ -349,3 +358,5 @@ fires gets removed (see Part 3).
 - 2026-11-30: rewritten concise — four strategies (local without a
   container, local in a container, Kubernetes, serverless), per
   Rahul's framing; working standards and review process trimmed.
+  Framed as a reusable template: a new project copies the file and
+  replaces only the project-specific values.
