@@ -60,8 +60,8 @@ spec:
                   name: agent-platform-secrets
                   key: GEMINI_API_KEY
             # Bedrock (kind/dev only — EKS uses IRSA instead): short-lived
-            # keys from the SSO profile, set in the Secret by Way 3 of
-            # doc/run-locally.md. Optional refs: the pods start without
+            # keys from the SSO profile, set in the Secret — see
+            # doc/deployment-strategies.md §3 (kind). Optional refs: the pods start without
             # them, but Bedrock calls (chat + Titan embeddings) fail
             # until they are present. boto3 reads all three from env.
             - name: AWS_ACCESS_KEY_ID

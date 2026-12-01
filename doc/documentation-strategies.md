@@ -40,7 +40,7 @@ chapter from the index (`doc/README.md`).
 | --- | --- | --- |
 | 1 — What the system is | Overview, how a question is answered, capability discovery, project map | `doc/overview.md` |
 | 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/hexagonal-architecture.md` |
-| 3 — Running it locally | No containers, containers, Kubernetes (kind) | `doc/run-locally.md` |
+| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/deployment-strategies.md` |
 | 4 — Building on it | Capabilities, generator skill, evals, developer guide, observability | `doc/data-capabilities.md` |
 | 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/deployment-strategies.md` |
 | 6 — Reference | Lifecycle, guardrails, approvals, configuration, API, ADRs | `doc/configuration.md` |
@@ -50,10 +50,10 @@ chapter from the index (`doc/README.md`).
 | Thing | Goes in |
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
-| Running it (no containers, containers, kind) | `doc/run-locally.md` |
+| Running it (no containers, containers, kind, Lambda) | `doc/deployment-strategies.md` — the four ways, steps included |
 | Building on it (capabilities, evals, contributor guide) | `doc/data-capabilities.md`, `doc/evals.md`, `doc/developer-guide.md` |
 | Observability (tracing, metrics) | `doc/observability.md` |
-| Deploying it (strategies, manifests, Terraform, Lambda) | `doc/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md`, `doc/lambda.md` |
+| Deploying it (strategies, manifests, Terraform) | `doc/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
 | Configuration (env vars) | `doc/configuration.md` |
 | API (endpoints, errors, auth) | `doc/api.md` |
 | Decisions | `doc/adr/NNNN-short-name.md` — appendix, never renumber |
@@ -67,9 +67,11 @@ chapter from the index (`doc/README.md`).
   row in the same change.
 - Don't invent content. Mark unknowns as unknown; verify a listing
   live, with its posted or updated date, before citing it.
-- A strategy document states decisions; how-to lives in the chapter it
-  points to. When a strategy doc and a how-to disagree, the strategy
-  doc wins and the how-to gets fixed.
+- The canonical deployment doc holds the steps for the four ways to
+  run it; reference docs hold only detail specific to their own
+  artifact and point back to it. When a reference doc and the
+  canonical doc disagree, the canonical doc wins and the reference
+  gets fixed.
 - After a move or split, check every link and anchor. A moved section
   keeps its content verbatim.
 - Frozen records (code reviews) are never edited and never committed.
@@ -86,3 +88,7 @@ chapter start-here files, the ADR numbers.
 
 - 2026-11-30: created — two document kinds, the six-part book, where
   things go, and the rules, per Rahul's voice-call framing.
+- 2026-12-01: Part 3 (running it) now points at
+  `doc/deployment-strategies.md` — the four ways live in one place
+  with their steps; the rules now say the canonical doc holds the
+  steps and reference docs point back to it.

@@ -36,8 +36,8 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`run-locally.md`](run-locally.md) | Run it locally, three ways: no containers, containers, Kubernetes (kind) |
-| [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door), Okta login end to end |
+| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes (kind), Lambda — steps included; the single home for run/deploy steps |
+| [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
 ## Part 4 — Building on it
@@ -55,10 +55,9 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: four strategies (local without a container, local in a container, Kubernetes, serverless) + where-things-go table — plus the working standards that prevent rework, and how the standards are reviewed and refined |
-| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay, selective apply order, in-cluster Postgres vs. managed database, TLS warning |
-| [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS), state backend, pipelines/OIDC, GitLab CI, first deployment, EKS state-migration hazard, known follow-ups |
-| [`lambda.md`](lambda.md) | Run on AWS Lambda: build and create the function, required env vars, streaming facts |
+| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless), steps included — plus the working standards that prevent rework, and how the standards are reviewed and refined |
+| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, apply warnings, TLS warning — steps live in deployment-strategies.md |
+| [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, pipelines/OIDC, GitLab CI — steps live in deployment-strategies.md |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
 
 ## Part 6 — Reference
