@@ -379,7 +379,10 @@ can move.
   projects) + `4964dee` (root README split into book chapters:
   cover + overview, observability, configuration, api, lambda) +
   `6ab235d` (documentation strategies template + AGENTS.md trimmed
-  to strategy pointers). Note: the push worked
+  to strategy pointers). Pushed 2026-11-30, remote tip verified
+  `c1ea99119064c3bb00192bbf626d0de1de9b854f` (7 commits replayed
+  with identical SHAs). Local-only since then: (this note commit
+  — its SHA is recorded at the next push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
