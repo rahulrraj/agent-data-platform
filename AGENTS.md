@@ -14,10 +14,13 @@ creates a new follow-up. Don't let it go stale.
 
 Strategies to read before the work they govern:
 
-- Deployment strategies and working standards:
-  `doc/deployment-strategies.md`. Read the relevant part before
-  deploying or touching deployment wiring. When a back-and-forth shows
-  a gap in it, amend it in the same change (see its Part 3).
+- Deployment strategies: `doc/deployment-strategies.md` — the four
+  ways to run a project and what goes in `deploy/` for each. Read the
+  relevant part before deploying or touching deployment wiring.
+- Working standards: `doc/working-standards.md` — the rules that
+  prevent rework, and how they are reviewed and refined. When a
+  back-and-forth shows a gap in it, amend it in the same change (see
+  its Keeping the standards alive section).
 - Documentation strategies: `doc/documentation-strategies.md`. Read
   it before writing or restructuring a document — it decides what goes
   where in the book, and how a new document is shaped.

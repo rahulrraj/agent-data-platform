@@ -10,6 +10,7 @@ stack runs the same image and only differs in how it is hosted.
 - [Prerequisites](#prerequisites)
 - [State backend](#state-backend)
 - [Lambda stack: auth, CORS, and secrets](#lambda-stack-auth-cors-and-secrets)
+- [Lambda function env vars](#lambda-function-env-vars)
 - [RDS posture](#rds-posture)
 - [Stack tuning knobs (m-20)](#stack-tuning-knobs-m-20)
 - [Lambda concurrency vs RDS (m-32)](#lambda-concurrency-vs-rds-m-32)
@@ -24,6 +25,7 @@ stack runs the same image and only differs in how it is hosted.
 - [How the pipelines wire the UI to the API](#how-the-pipelines-wire-the-ui-to-the-api)
 - [How to extend: adding a platform (GCP and beyond)](#how-to-extend-adding-a-platform-gcp-and-beyond)
 - [TODO: deployment strategies (future work, not implemented)](#todo-deployment-strategies-future-work-not-implemented)
+- [Open decisions](#open-decisions)
 - [Known follow-ups (not built here)](#known-follow-ups-not-built-here)
 
 ## Layout
@@ -144,6 +146,28 @@ Do not commit state files (`.gitignore` covers `*.tfstate*`,
   sensitive in Terraform is redaction, not encryption at rest in the
   places the values are consumed.
 
+## Lambda function env vars
+
+Required env vars on the function (the app is already env-driven,
+so no code changes are needed for Lambda):
+
+| Variable | Value / note |
+| --- | --- |
+| `CONVERSATION_STORE` | `postgres` — required. `memory` loses history every invocation; a sqlite file under `/tmp` is visible to only one execution environment. |
+| `POSTGRES_DSN` | Managed Postgres (e.g. RDS) the function can reach. |
+| `AGENT_MODEL_PROVIDER` | `gemini` or `bedrock` (Ollama is not reachable from Lambda). |
+| `GEMINI_API_KEY` | Required when provider is `gemini` (store in Secrets Manager or as an encrypted env var, never in the image). |
+| `AWS_REGION` | e.g. `us-east-1`; Bedrock credentials come from the Lambda execution role — no key in env. |
+| `EMBEDDING_CACHE_PATH` | `/tmp/embedding_cache.db` — `/tmp` is the only writable directory. |
+| `CAPABILITIES_PATH` | `registry/capabilities.yaml` (already inside the image). |
+
+Notes: the private subnets must have a route to the internet (NAT)
+or the function cannot reach model APIs; the stack cannot verify the
+route tables, so check them before the first apply. The sqlite
+embedding cache lives in `/tmp`, so a cold start re-embeds every
+capability description before the first discovery — a shared cache
+is the follow-up, not built here.
+
 ## RDS posture
 
 The shared `postgres` module sets `backup_retention_period = 7` and
@@ -242,21 +266,48 @@ flow that re-pushes one tag.
 
 ## First deployment (manual, no pipeline)
 
-The steps — ECR first, then build/push, then `terraform apply` —
-live in the canonical doc:
-[`doc/deployment-strategies.md`](../../doc/deployment-strategies.md)
-§4 (Lambda) and §3 EKS (Kubernetes). What this section adds is
-Terraform-specific: repo names and stack outputs.
+Lambda — build and push the image first, then apply the stack:
+
+```bash
+# From the repo root: create the ECR repo FIRST (idempotent), then
+# build and push — the function image must exist at apply time.
+aws ecr create-repository --repository-name agent-data-platform-dev-lambda-api --region us-east-1
+# Tag with a unique tag per build (a SHA), NOT latest: the repos are
+# IMMUTABLE by default, so re-pushing latest fails.
+docker build --platform linux/amd64 -f Dockerfile.lambda -t <ecr-url>:<tag> .
+#   (--platform matters: the function is x86_64; a plain build on an
+#    arm64 host produces an image that fails on it.)
+aws ecr get-login-password --region us-east-1 \
+  | docker login --username AWS --password-stdin <ecr-url>
+docker push <ecr-url>:<tag>
+
+# Then the stack dir for apply. Secrets come from TF_VAR_* env vars,
+# never committed values.
+cd deploy/terraform/stacks/aws-lambda
+export TF_VAR_db_password='...'   # RDS master password
+export TF_VAR_vpc_id=vpc-...      # existing VPC
+export TF_VAR_private_subnet_ids='["subnet-...","subnet-..."]'  # existing private subnets
+export TF_VAR_gemini_api_key='...'   # gemini provider only
+# Leave TF_VAR_data_connections unset (not empty) when unused — an
+# explicitly empty value overrides the "{}" default and breaks startup.
+terraform init
+terraform apply
+```
 
 Lambda stack outputs: `function_url` (the API, chat included),
-`ui_url` (CloudFront), `ecr_repository_url`, `rds_endpoint`.
-EKS stack outputs: `cluster_name` (for `aws eks update-kubeconfig`)
-and `cluster_endpoint` (both read back from the existing cluster —
-the stack does not create it),
+`ui_url` (CloudFront), `ecr_repository_url`, `rds_endpoint`. The
+deploy pipeline writes the UI's `dist/config.json` with
+`apiUrl=<function_url>` after apply; building without it leaves the
+UI calling relative `/api/*` against S3, which returns HTML, not
+JSON.
+
+EKS — the steps live in [`../k8s/README.md`](../k8s/README.md)
+(EKS — existing cluster). EKS stack outputs: `cluster_name` (for
+`aws eks update-kubeconfig`) and `cluster_endpoint` (both read back
+from the existing cluster — the stack does not create it),
 `ecr_api_repository_url`, `ecr_ui_repository_url`, `irsa_role_arn`
 (the IRSA role for the API pods' ServiceAccount), and `postgres_dsn`
-(sensitive — the stack echoes its input; feed it to the k8s Secret,
-see the canonical doc §3 EKS).
+(sensitive — the stack echoes its input; feed it to the k8s Secret).
 
 Repo names: `agent-data-platform-dev-lambda-api` for Lambda;
 `agent-data-platform-dev-eks-api` / `-dev-eks-ui` for EKS
@@ -576,11 +627,27 @@ Decide per platform before building any of this: which strategy the
 Lambda stack and the EKS stack each use, and whether the canary
 tooling (Argo Rollouts/Flagger) earns its place on EKS.
 
+## Open decisions
+
+These need his call; the code does not decide them.
+
+- Lambda `AUTH_*` wiring + the Lambda UI's Okta issuer / client id
+  (Nov 6 review Criticals).
+- CloudFront + WAF front door for the Lambda API (build it or not).
+- Dedicated scoped IRSA role vs borrowing bedrock-agent-core's
+  too-broad role on the shared cluster.
+- Route 53: manual A alias vs external-dns.
+- External Secrets Operator for k8s secrets.
+- A2A scope: server, client, or both.
+- Rollout strategy per platform — see "TODO: deployment strategies"
+  above; decide per platform before building any of it.
+- First real AWS deployment.
+
 ## Known follow-ups (not built here)
 
 - **True incremental chat streaming on Lambda** — Mangum buffers the
   whole SSE body; Function URL `RESPONSE_STREAM` mode plus a streaming
-  runtime path is needed (see doc/deployment-strategies.md §4).
+  runtime path is needed.
 - **Shared embedding cache** — the sqlite cache under `/tmp` rebuilds
   on every Lambda cold start; a shared cache (e.g. ElastiCache/Redis)
   is the follow-up.

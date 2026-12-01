@@ -77,6 +77,23 @@ can move.
   and the root README doc table. Referenced from AGENTS.md (Before
   implementing anything) 2026-11-30, so agents review it. Not verified
   live: a doc, no code.
+- Deployment strategies rewritten concise again (2026-12-01):
+  `doc/deployment-strategies.md` is now the map only — the four ways,
+  what goes in `deploy/` for each, and the commands for ways 1–2
+  (~185 lines, down from 679). Working standards moved to
+  `doc/working-standards.md` (Part 2/3, kept whole). Kind steps +
+  EKS steps live in `deploy/k8s/README.md`; Lambda steps live in
+  `deploy/terraform/README.md` (First deployment); troubleshooting,
+  front doors, config/secrets rules, Lambda env vars, and open
+  decisions live in the `deploy/` READMEs — each short and
+  artifact-specific, each way's steps in exactly one place. Cut:
+  history/recency + DATA_CONNECTIONS shape (covered in overview.md /
+  configuration.md), duplicated pipeline and state-hazard paragraphs
+  (already in the Terraform README). The Dec 1 self-review fixes
+  (Lambda build dir + push, EKS stack/repo paths, kind tenant
+  exports first) survive verbatim wherever the steps now live.
+  AGENTS.md points at both docs; doc/README.md Part 3/5/6 rows
+  updated.
 
 - Crossplane cloud resources (2026-11-30): `deploy/k8s/cloud_resources/sandbox-preview/` — `ecr.yaml` (two Observe-only ECR Repositories, API + UI) and `iam-role.yaml` (IRSA Role + Bedrock RolePolicy), from Rahul's laptop photos. Structure copied exactly. The AWS account is NOT kept in `iam-role.yaml`: it is a `${AWS_ACCOUNT_ID}` variable, resolved by deployment tooling at apply time and never stored in the file. The two OIDC provider IDs are placeholders (`REPLACE-WITH-OIDC-PROVIDER-ID-1/2`) — a photo cannot be trusted for 32-character IDs. Not verified live: no cluster/ArgoCD on this VM; YAML-parse + embedded-JSON checks only.
 

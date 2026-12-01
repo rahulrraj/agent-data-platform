@@ -36,7 +36,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes (kind), Lambda — steps included; the single home for run/deploy steps |
+| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, EKS, Lambda — steps included; the template for new projects (kind rehearsal steps live in the k8s README) |
 | [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
@@ -55,9 +55,9 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless), steps included — plus the working standards that prevent rework, and how the standards are reviewed and refined |
-| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, apply warnings, TLS warning — steps live in deployment-strategies.md |
-| [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, pipelines/OIDC, GitLab CI — steps live in deployment-strategies.md |
+| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless), steps included — a template for new projects |
+| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, kind rehearsal, EKS steps, apply warnings, TLS warning, troubleshooting |
+| [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, first-deployment steps, pipelines/OIDC, GitLab CI |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
 
 ## Part 6 — Reference
@@ -67,6 +67,7 @@ Process reference:
 | Document | What it is |
 | --- | --- |
 | [`agent-lifecycle.md`](agent-lifecycle.md) | ADLC: stages, gates, and the ship checklist |
+| [`working-standards.md`](working-standards.md) | Working standards: the rules that prevent rework, and how the standards are reviewed and refined |
 | [`guardrails.md`](guardrails.md) | Guardrail catalog — enforced vs. planned, honestly marked |
 | [`approvals.md`](approvals.md) | Approval matrix, what counts as approval, emergency path |
 | [`configuration.md`](configuration.md) | Configuration: environment variables, per-request model, data connections |

@@ -1,4 +1,4 @@
-# kind cluster for the local Kubernetes path (see doc/deployment-strategies.md §3).
+# kind cluster for the local Kubernetes path (see deploy/k8s/README.md, Kind — local rehearsal).
 # Maps host ports 80/443 to the ingress controller so the Ingress host
 # agent-platform.example.com is reachable from the browser. Binding
 # ports below 1024 needs privileges: on Linux run kind as root (or a

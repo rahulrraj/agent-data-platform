@@ -13,6 +13,7 @@ Ingress (`deploy/k8s/base/ingress.yaml`). The steps live in
 - [Run it](#run-it)
 - [Settings](#settings)
 - [Notes](#notes)
+- [Troubleshooting](#troubleshooting)
 
 ## Prerequisites
 
@@ -80,6 +81,9 @@ Then open `http://localhost:8501` and sign in.
   `CAPABILITIES_PATH` at it, e.g. add
   `-v /path/to/registry.yaml:/app/registry/custom.yaml:ro` to the API
   `docker run` and set `CAPABILITIES_PATH=registry/custom.yaml`.
+- **A build arg declared before the first `FROM` never reaches the
+  build stage.** `ARG VITE_*` lines belong after `FROM`, or the UI
+  bundle ships with empty settings.
 - **The front door logs no query strings** (`front-door.conf`): nginx's
   default access log would record the Okta callback URL with
   `?code=...&state=...`. The custom format logs the path only.
@@ -87,3 +91,21 @@ Then open `http://localhost:8501` and sign in.
 What this setup proves (and what it does not — refresh-token rotation,
 Function URL `NONE` + CloudFront + WAF) is recorded in `TODO.md`,
 "Live Okta verification".
+
+## Troubleshooting
+
+- **API exits at startup with an AUTH error:** the auth config is
+  fail-closed. Either `AUTH_ISSUER` + `AUTH_AUDIENCE` are unset (set
+  them), or they are set to placeholders (set your tenant).
+- **"Sign-in isn't configured" in the UI:** the UI's runtime config
+  (`/config.json`) has no issuer/client id. Check the env on the
+  `agent-ui` container (`docker inspect agent-ui`), then re-run
+  `run.sh up` — no rebuild is needed, only a restart.
+- **Login redirects back with an error / Okta rejects the redirect:**
+  the origin is not registered in Okta, or not registered exactly
+  (scheme + host + port must match `window.location.origin`).
+- **Bedrock calls start failing:** the short-lived SSO credentials
+  expired — re-run `run.sh up` for fresh ones.
+- **UI shows "API offline":** the UI image serves only static files;
+  `/api/*` must reach the API through the front door. Check the
+  front-door routing before suspecting the API.
