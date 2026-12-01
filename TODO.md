@@ -17,6 +17,24 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- Docs restructure + documentation strategies (2026-11-30, voice call):
+  root README.md slimmed 585 → 38 lines (cover: what it is, quick start,
+  chapter map); content moved verbatim into doc/overview.md (Parts 1–2 +
+  project map + principles), doc/observability.md, doc/configuration.md,
+  doc/api.md, doc/lambda.md (Lambda section kept whole — the Terraform
+  README only references it). New doc/documentation-strategies.md: two
+  document kinds (AGENTS.md for machines, book README for people),
+  six-part book, where-things-go table, template for new projects.
+  AGENTS.md trimmed to machine-facing strategy pointers (no code
+  how-to). doc/README.md index updated. Verified: 357 kept lines all
+  present except the "Streaming facts" lead-in converted to a heading;
+  all anchors and relative links resolve.
+- Terraform review (2026-11-30, voice call): no kubernetes_* resources,
+  no kubernetes provider, no cluster/VPC creation in Terraform — both
+  already clean (removed Nov 25). Only remaining "creates infra" piece
+  is the Lambda stack's RDS module (documented pattern in the Terraform
+  README; EKS takes an existing Postgres DSN instead). Open question:
+  make Lambda take an existing DSN too, or keep provisioning RDS.
 - Deployment strategies + working standards (2026-11-30):
   `doc/deployment-strategies.md` — written from the Oct 1–Nov 30
   back-and-forth review (photo loop excluded: it is the test loop,

@@ -2,8 +2,9 @@
 
 Read the book straight through, in order — or jump to a chapter from
 here. Every document below also carries its own `Contents` section at
-the top. The root [`../README.md`](../README.md) is Part 1; this index
-is the map for the rest.
+the top. The root [`../README.md`](../README.md) is the book cover
+(what it is, quick start, chapter map); Part 1's chapter is
+[`overview.md`](overview.md). This index is the map for the rest.
 
 ## Contents
 
@@ -18,8 +19,9 @@ is the map for the rest.
 
 | Document | What it is |
 | --- | --- |
-| [`../README.md`](../README.md) | Platform overview: system and sequence diagrams, how a question is answered (including the recency history window and per-user sessions), capability discovery, layers, switching framework/model, resilience, observability, running, deploying, API, project map |
-| [`../AGENTS.md`](../AGENTS.md) | Mandatory working rules for this codebase + pointers to detail |
+| [`../README.md`](../README.md) | Book cover: what the platform is, quick start, chapter map |
+| [`overview.md`](overview.md) | Overview: system and sequence diagrams, how a question is answered (including the recency history window and per-user sessions), capability discovery, layers, switching framework/model, resilience, project map, principles |
+| [`../AGENTS.md`](../AGENTS.md) | Machine-facing pointers to the strategy docs + TODO first |
 | [`../TODO.md`](../TODO.md) | Living list: follow-ups, planned gaps, blocked verifications — review before implementing anything |
 
 ## Part 2 — Orientation / architecture
@@ -46,14 +48,17 @@ is the map for the rest.
 | [`../skills/capability-generator/SKILL.md`](../skills/capability-generator/SKILL.md) | Project skill: draft capability YAML from a Swagger/OpenAPI spec, review, merge, test |
 | [`evals.md`](evals.md) | Recorded eval set: golden capability-behavior cases, run offline with `python -m agent_api.evals` |
 | [`developer-guide.md`](developer-guide.md) | Contributor handbook: layout, tool/provider conventions, operations, sandbox quirks |
+| [`observability.md`](observability.md) | Observability: OTLP tracing and metrics (ADR 0009, LangGraph detail ADR 0010) |
+| [`documentation-strategies.md`](documentation-strategies.md) | Documentation strategies: the two document kinds (AGENTS.md for machines, book README for people), the six-part book, where things go — a template for new projects |
 
 ## Part 5 — Deploying it
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies (this file): which platform to run on, what each stack creates vs expects, front doors, images, config/secrets, control-plane resources — plus the working standards that prevent rework, and how the standards are reviewed and refined |
+| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: four strategies (local without a container, local in a container, Kubernetes, serverless) + where-things-go table — plus the working standards that prevent rework, and how the standards are reviewed and refined |
 | [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay, selective apply order, in-cluster Postgres vs. managed database, TLS warning |
 | [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS), state backend, pipelines/OIDC, GitLab CI, first deployment, EKS state-migration hazard, known follow-ups |
+| [`lambda.md`](lambda.md) | Run on AWS Lambda: build and create the function, required env vars, streaming facts |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
 
 ## Part 6 — Reference
@@ -65,6 +70,8 @@ Process reference:
 | [`agent-lifecycle.md`](agent-lifecycle.md) | ADLC: stages, gates, and the ship checklist |
 | [`guardrails.md`](guardrails.md) | Guardrail catalog — enforced vs. planned, honestly marked |
 | [`approvals.md`](approvals.md) | Approval matrix, what counts as approval, emergency path |
+| [`configuration.md`](configuration.md) | Configuration: environment variables, per-request model, data connections |
+| [`api.md`](api.md) | API: endpoints, errors, authentication |
 
 Decision records (appendix — do not renumber):
 
