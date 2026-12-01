@@ -20,9 +20,11 @@ can move.
 - Deployment strategies + working standards (2026-11-30):
   `doc/deployment-strategies.md` — written from the Oct 1–Nov 30
   back-and-forth review (photo loop excluded: it is the test loop,
-  not rework). Part 1: deployment strategy decisions (five ways to
-  run, front doors, images, config/secrets, control-plane resources,
-  Terraform stacks, pipelines, open decisions). Part 2: working
+  not rework). Rewritten concise 2026-11-30 (voice call): Part 1 is
+  now four strategies (local without a container, local in a
+  container, Kubernetes, serverless) plus a "Where things go" table,
+  written as agent guidance like the developer guide — so an agent
+  creates the deployment pieces by itself. Part 2: working
   standards (approvals, verify-before-stating, commits/pushes,
   frozen scope, secrets, files/naming, docs, reviews,
   communication, sync between copies). Part 3: continuous review
