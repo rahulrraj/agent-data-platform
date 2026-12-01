@@ -252,6 +252,11 @@ kubectl -n ingress-nginx wait --for=condition=ready pod \
   --selector=app.kubernetes.io/component=controller --timeout=180s
 
 # 2. Images, tagged exactly as the manifests expect
+#    Tenant values first — run.sh build requires them set (even though
+#    build bakes nothing in; they reach the pods via the ConfigMap in step 3).
+export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
+export AUTH_AUDIENCE=api://<your api audience>
+export OIDC_CLIENT_ID=<the Okta SPA app's client id>
 API_IMAGE=agent-data-platform:latest UI_IMAGE=agent-ui:latest \
   deploy/local/run.sh build
 kind load docker-image agent-data-platform:latest agent-ui:latest \
@@ -329,19 +334,25 @@ the manifests (substitute into temp copies, never the committed
 files; skip the in-cluster Postgres and the placeholder Secret):
 
 ```bash
+# From the stack dir, capture the outputs first (the Secret and the
+# ServiceAccount annotation need them); the rest runs from the repo root.
+cd deploy/terraform/stacks/aws-eks
+IRSA_ROLE_ARN=$(terraform output -raw irsa_role_arn)
+POSTGRES_DSN=$(terraform output -raw postgres_dsn)
+cd ../../../..   # back to the repo root
+
 cp -r deploy/k8s/base /tmp/k8s-deploy
 sed -i "s|agent-data-platform:latest|<ecr-api-url>:<tag>|" /tmp/k8s-deploy/api-deployment.yaml
 sed -i "s|agent-ui:latest|<ecr-ui-url>:<tag>|" /tmp/k8s-deploy/ui-deployment.yaml
 sed -i 's|AGENT_MODEL_PROVIDER: "ollama"|AGENT_MODEL_PROVIDER: "bedrock"|' /tmp/k8s-deploy/configmap.yaml
 sed -i 's|^  AWS_REGION: .*|  AWS_REGION: "us-east-1"|' /tmp/k8s-deploy/configmap.yaml
 sed -i 's|host: agent-platform.example.com|host: your-domain.example.com|' /tmp/k8s-deploy/ingress.yaml
-# Annotate the ServiceAccount with the IRSA role (from the stack's
-# irsa_role_arn output) and apply it BEFORE the Deployments.
-sed -i "s|REPLACE-WITH-IRSA-ROLE-ARN|$(terraform output -raw irsa_role_arn)|" /tmp/k8s-deploy/serviceaccount.yaml
+# Annotate the ServiceAccount with the IRSA role and apply it BEFORE the Deployments.
+sed -i "s|REPLACE-WITH-IRSA-ROLE-ARN|$IRSA_ROLE_ARN|" /tmp/k8s-deploy/serviceaccount.yaml
 kubectl apply -f /tmp/k8s-deploy/namespace.yaml
 kubectl apply -f /tmp/k8s-deploy/serviceaccount.yaml
 kubectl -n agent-platform create secret generic agent-platform-secrets \
-  --from-literal=POSTGRES_DSN="$(terraform output -raw postgres_dsn)" \
+  --from-literal=POSTGRES_DSN="$POSTGRES_DSN" \
   --from-literal=DATA_CONNECTIONS='{}' \
   --from-literal=GEMINI_API_KEY="$GEMINI_API_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
@@ -390,18 +401,21 @@ The UI does not run on Lambda; serve it from S3 + CloudFront.
   a streaming runtime path) is a documented follow-up, not built.
 
 ```bash
-cd deploy/terraform/stacks/aws-lambda   # ECR repo(s) FIRST (idempotent),
-                                        # then build and push — the function
-                                        # image must exist at apply time.
+# From the repo root: create the ECR repo FIRST (idempotent), then
+# build and push — the function image must exist at apply time.
 aws ecr create-repository --repository-name agent-data-platform-dev-lambda-api --region us-east-1
 # Tag with a unique tag per build (a SHA), NOT latest: the repos
 # are IMMUTABLE by default, so re-pushing latest fails.
 docker build --platform linux/amd64 -f Dockerfile.lambda -t <ecr-url>:<tag> .
 #   (--platform matters: the function is x86_64; a plain build
 #    on an arm64 host produces an image that fails on it.)
-aws ecr get-login-password | docker login --password-stdin <ecr-url>
+aws ecr get-login-password --region us-east-1 \
+  | docker login --username AWS --password-stdin <ecr-url>
+docker push <ecr-url>:<tag>
 
-# Secrets come from TF_VAR_* env vars, never committed values.
+# Then the stack dir for apply. Secrets come from TF_VAR_* env vars,
+# never committed values.
+cd deploy/terraform/stacks/aws-lambda
 export TF_VAR_db_password='...'   # RDS master password
 export TF_VAR_vpc_id=vpc-...      # existing VPC
 export TF_VAR_private_subnet_ids='["subnet-...","subnet-..."]'  # existing private subnets
@@ -469,8 +483,10 @@ sections in the Terraform README.
 - **Login redirects back with an error / Okta rejects the redirect:**
   the origin is not registered in Okta, or not registered exactly
   (scheme + host + port must match `window.location.origin`).
-- **Bedrock calls start failing (§2):** the short-lived SSO
-  credentials expired — re-run `run.sh up` for fresh ones.
+- **Bedrock calls start failing (§2, §3 kind):** the short-lived SSO
+  credentials expired — §2: re-run `run.sh up` for fresh ones;
+  kind: re-run the Secret command in §3 and
+  `kubectl -n agent-platform rollout restart deployment/agent-api`.
 - **Ingress returns 404 (§3 kind):** the Host header does not match
   `agent-platform.example.com` — check the `/etc/hosts` entry and
   that you are opening the https URL, not an IP or localhost.
@@ -657,3 +673,7 @@ fires gets removed (see Part 3).
   steps (run-locally.md and lambda.md absorbed and deleted; the
   deploy READMEs shrunk to artifact-specific reference). Template
   now also lists the files to copy into a new project.
+- 2026-12-01: self-review pass — fixed three followability bugs
+  carried over from the old docs (Lambda build ran from the wrong
+  directory and never pushed; the EKS block mixed stack-dir and
+  repo-root commands; kind build needs the tenant exports first).
