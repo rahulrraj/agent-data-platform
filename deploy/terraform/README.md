@@ -242,36 +242,11 @@ flow that re-pushes one tag.
 
 ## First deployment (manual, no pipeline)
 
-```bash
-cd deploy/terraform/stacks/aws-lambda   # or aws-eks
-
-# 1. Create the ECR repo(s) FIRST (idempotent), then build and push —
-#    the Lambda function / k8s image reference must exist at apply time.
-#    Lambda repo: agent-data-platform-dev-lambda-api
-#    EKS repos:   agent-data-platform-dev-eks-api, agent-data-platform-dev-eks-ui
-#    (project-environment-stack-image; see the stack's name_prefix.)
-aws ecr create-repository --repository-name <repo> --region us-east-1
-#    Tag with a unique tag per build (a SHA), NOT latest: the repos
-#    are IMMUTABLE by default, so re-pushing latest fails.
-#    Lambda:  docker build --platform linux/amd64 -f Dockerfile.lambda -t <ecr-url>:<tag> .
-#             (--platform matters: the function is x86_64; a plain build
-#             on an arm64 host produces an image that fails on it.)
-#    EKS:     docker build -t <ecr-api-url>:<tag> .   (repo root)
-#             docker build -f src/ui/Dockerfile -t <ecr-ui-url>:<tag> .
-#    Push with: aws ecr get-login-password | docker login ...
-
-# 2. Apply. Secrets come from TF_VAR_* env vars, never committed values.
-#    Note: an explicitly empty TF_VAR_data_connections overrides the
-#    "{}" default with "" and breaks Lambda startup — leave it unset
-#    (or set it to real JSON) rather than exporting it empty.
-export TF_VAR_db_password='...'   # Lambda stack (RDS master password)
-export TF_VAR_postgres_dsn='...'  # EKS stack (existing Postgres DSN)
-export TF_VAR_vpc_id=vpc-...  # Lambda stack (existing VPC)
-export TF_VAR_private_subnet_ids='["subnet-...","subnet-..."]'  # Lambda stack (existing private subnets)
-export TF_VAR_gemini_api_key='...'   # Lambda stack, gemini provider only
-terraform init
-terraform apply
-```
+The steps — ECR first, then build/push, then `terraform apply` —
+live in the canonical doc:
+[`doc/deployment-strategies.md`](../../doc/deployment-strategies.md)
+§4 (Lambda) and §3 EKS (Kubernetes). What this section adds is
+Terraform-specific: repo names and stack outputs.
 
 Lambda stack outputs: `function_url` (the API, chat included),
 `ui_url` (CloudFront), `ecr_repository_url`, `rds_endpoint`.
@@ -281,48 +256,14 @@ the stack does not create it),
 `ecr_api_repository_url`, `ecr_ui_repository_url`, `irsa_role_arn`
 (the IRSA role for the API pods' ServiceAccount), and `postgres_dsn`
 (sensitive — the stack echoes its input; feed it to the k8s Secret,
-see below).
+see the canonical doc §3 EKS).
 
-EKS manifest deploy (after `terraform apply` + `aws eks update-kubeconfig`):
-
-```bash
-# Substitute the ECR image URLs into temp copies (never edit the
-# committed manifests for this), set the provider and region, skip the
-# in-cluster Postgres (an existing Postgres replaces it) and the placeholder Secret
-# template (the real Secret is created below, BEFORE the Deployments —
-# pods reference it via secretKeyRef, so Deployments applied first sit
-# in CreateContainerConfigError until it appears).
-cp -r deploy/k8s/base /tmp/k8s-deploy
-sed -i "s|agent-data-platform:latest|<ecr-api-url>:<tag>|" /tmp/k8s-deploy/api-deployment.yaml
-sed -i "s|agent-ui:latest|<ecr-ui-url>:<tag>|" /tmp/k8s-deploy/ui-deployment.yaml
-sed -i 's|AGENT_MODEL_PROVIDER: "ollama"|AGENT_MODEL_PROVIDER: "gemini"|' /tmp/k8s-deploy/configmap.yaml
-sed -i 's|^  AWS_REGION: .*|  AWS_REGION: "us-east-1"|' /tmp/k8s-deploy/configmap.yaml
-sed -i 's|host: agent-platform.example.com|host: your-domain.example.com|' /tmp/k8s-deploy/ingress.yaml
-# Annotate the ServiceAccount with the IRSA role (from the stack's
-# irsa_role_arn output) and apply it BEFORE the Deployments — the API
-# Deployment runs as it (serviceAccountName: agent-api), and pods fail
-# to start if it does not exist yet. Applied as-is, the placeholder
-# annotation is inert and Bedrock calls fail with no credentials.
-sed -i "s|REPLACE-WITH-IRSA-ROLE-ARN|$(terraform output -raw irsa_role_arn)|" /tmp/k8s-deploy/serviceaccount.yaml
-kubectl apply -f /tmp/k8s-deploy/namespace.yaml
-kubectl apply -f /tmp/k8s-deploy/serviceaccount.yaml
-kubectl -n agent-platform create secret generic agent-platform-secrets \
-  --from-literal=POSTGRES_DSN="$(terraform output -raw postgres_dsn)" \
-  --from-literal=DATA_CONNECTIONS='{}' \
-  --from-literal=GEMINI_API_KEY="$GEMINI_API_KEY" \
-  --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -f /tmp/k8s-deploy/configmap.yaml \
-              -f /tmp/k8s-deploy/api-deployment.yaml \
-              -f /tmp/k8s-deploy/ui-deployment.yaml \
-              -f /tmp/k8s-deploy/ingress.yaml
-kubectl -n agent-platform rollout status deployment/agent-api --timeout=10m
-kubectl -n agent-platform rollout status deployment/agent-ui --timeout=10m
-```
-
-⚠ The Ingress above serves **plaintext HTTP** as committed (no
-`tls:` block). Do not point real DNS at it until TLS is configured
-via cert-manager — see the warning in `deploy/k8s/README.md` and the
-commented `tls:` block in `deploy/k8s/base/ingress.yaml`.
+Repo names: `agent-data-platform-dev-lambda-api` for Lambda;
+`agent-data-platform-dev-eks-api` / `-dev-eks-ui` for EKS
+(project-environment-stack-image; see the stack's `name_prefix`).
+Create the ECR repo(s) FIRST (idempotent) — the function / image
+reference must exist at apply time. Secrets come from `TF_VAR_*`
+env vars, never committed values.
 
 ## Migrating an existing EKS stack to app-only (state hazard)
 
@@ -639,7 +580,7 @@ tooling (Argo Rollouts/Flagger) earns its place on EKS.
 
 - **True incremental chat streaming on Lambda** — Mangum buffers the
   whole SSE body; Function URL `RESPONSE_STREAM` mode plus a streaming
-  runtime path is needed (see the Lambda README section).
+  runtime path is needed (see doc/deployment-strategies.md §4).
 - **Shared embedding cache** — the sqlite cache under `/tmp` rebuilds
   on every Lambda cold start; a shared cache (e.g. ElastiCache/Redis)
   is the follow-up.
