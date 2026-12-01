@@ -376,7 +376,10 @@ can move.
   `68f01e6efe1cd19e4d172239677007ca090400f3`. Local-only since then:
   `fb9b9f0` (concise rewrite: four strategies + where-things-go
   table) + `58d2166` (framed as a reusable template for new
-  projects). Note: the push worked
+  projects) + `4964dee` (root README split into book chapters:
+  cover + overview, observability, configuration, api, lambda) +
+  `6ab235d` (documentation strategies template + AGENTS.md trimmed
+  to strategy pointers). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
