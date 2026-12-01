@@ -17,6 +17,27 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- Deployment docs consolidation (2026-12-01, Rahul: one concise place,
+  four strategies, no duplication, self-review loop): the four ways to
+  run it now live with their steps in `doc/deployment-strategies.md`
+  only (local without a container, local in a container via
+  `deploy/local/run.sh`, Kubernetes incl. kind + EKS, serverless
+  Lambda). `doc/run-locally.md` and `doc/lambda.md` absorbed and
+  deleted; `deploy/local/README.md` (run.sh settings table),
+  `deploy/k8s/README.md` (manifest layout + warnings),
+  `deploy/terraform/README.md` (Terraform reference) shrunk to
+  artifact-specific reference. Book index, root README,
+  documentation strategies, and manifest/script comments repointed.
+  Template now also lists the files to copy into a new project.
+  Self-review pass fixed three followability bugs carried over from
+  the old docs (Lambda build ran from the wrong directory and never
+  pushed; the EKS block mixed stack-dir and repo-root commands; kind
+  build needs the tenant exports first). Deliberately left duplicated:
+  one-line summaries in the canonical doc vs detail in the reference
+  docs (auth/CORS, pipeline stages, state hazard, rollout mapping);
+  the run.sh settings table (script reference only). NOT verified
+  live: a doc, no code; kind/EKS/Lambda steps untested end to end.
+
 - Docs restructure + documentation strategies (2026-11-30, voice call):
   root README.md slimmed 585 → 38 lines (cover: what it is, quick start,
   chapter map); content moved verbatim into doc/overview.md (Parts 1–2 +
@@ -381,8 +402,10 @@ can move.
   `6ab235d` (documentation strategies template + AGENTS.md trimmed
   to strategy pointers). Pushed 2026-11-30, remote tip verified
   `c1ea99119064c3bb00192bbf626d0de1de9b854f` (7 commits replayed
-  with identical SHAs). Local-only since then: (this note commit
-  — its SHA is recorded at the next push). Note: the push worked
+  with identical SHAs). Local-only since then: `4b8c323`
+  (deployment-docs consolidation) + `5f90859` (deploy READMEs shrunk)
+  + `4630d11` (self-review fixes) + (this note commit — its SHA is
+  recorded at the next push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
