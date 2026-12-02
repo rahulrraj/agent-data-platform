@@ -36,7 +36,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — the template for new projects (steps live in the `deploy/` READMEs) |
+| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — plus UI serving (CloudFront vs Kubernetes); the template for new projects (steps live in the `deploy/` READMEs) |
 | [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 

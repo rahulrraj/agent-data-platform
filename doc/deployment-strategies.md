@@ -10,6 +10,7 @@
 - [2. Run locally in a container](#2-run-locally-in-a-container)
 - [3. Run in Kubernetes](#3-run-in-kubernetes)
 - [4. Run serverless](#4-run-serverless)
+- [Serving the UI](#serving-the-ui)
 - [Amendment log](#amendment-log)
 
 ## Purpose
@@ -128,8 +129,29 @@ front door.
 - Auth default is the provider's IAM auth; anonymous access is
   dev-only, behind the CDN + WAF.
 
+## Serving the UI
+
+If the project has a UI, it is served one of two ways. Pick per
+environment — the UI build is the same either way; only where it
+runs changes.
+
+- **Kubernetes pod.** The UI runs as a Deployment + Service behind
+  the Ingress, on the same origin as the API — no CORS. It deploys
+  with the manifests and needs the cluster running. Settings load
+  at container startup from env (runtime config), never baked into
+  the image.
+- **CloudFront.** The UI is built once, uploaded to object storage,
+  and served from the CDN. Fast at the edge and independent of the
+  cluster, but a separate origin (the API needs CORS), each deploy
+  needs a cache invalidation, and it is a separate deploy step.
+
+Use the pod when the UI and API ship together; use CloudFront when
+the UI must stay up independently of the cluster or serve globally.
+
 ## Amendment log
 
 - 2026-12-01: rewritten as a project-agnostic template — the four
   ways, what the agent creates in `deploy/` for each, and the values
   to replace. No project-specific values remain.
+- 2026-12-02: UI serving added — two ways (Kubernetes pod,
+  CloudFront), picked per environment.
