@@ -40,9 +40,8 @@ replace. Everything else in this index is specific to this project.
 
 ## Part 2 — Orientation / architecture
 
-| Document | What it is |
-| --- | --- |
-| [`architecture-reference.md`](architecture-reference.md) | Checklist distilled from building this platform — the boundaries to get right first time on the next project |
+Part 2's chapters are the generic guidelines — see
+[Guidelines](#guidelines--generic-copy-to-a-new-project) above.
 
 ## Part 3 — Running it locally
 
@@ -57,9 +56,7 @@ replace. Everything else in this index is specific to this project.
 | --- | --- |
 | [`data-capabilities.md`](data-capabilities.md) | Registry format, discovery/execution flow, embedding cache, guardrails, access model |
 | [`../skills/capability-generator/SKILL.md`](../skills/capability-generator/SKILL.md) | Project skill: draft capability YAML from a Swagger/OpenAPI spec, review, merge, test |
-| [`evals.md`](evals.md) | Recorded eval set: golden capability-behavior cases, run offline with `python -m agent_api.evals` |
 | [`developer-guide.md`](developer-guide.md) | Contributor handbook: tool/provider conventions, operations, sandbox quirks |
-| [`observability.md`](observability.md) | Observability: OTLP tracing and metrics (ADR 0009, LangGraph detail ADR 0010) |
 
 ## Part 5 — Deploying it
 
@@ -76,7 +73,6 @@ Process reference:
 | Document | What it is |
 | --- | --- |
 | [`agent-lifecycle.md`](agent-lifecycle.md) | ADLC: stages, gates, and the ship checklist |
-| [`guardrails.md`](guardrails.md) | Guardrail catalog — enforced vs. planned, honestly marked |
 | [`approvals.md`](approvals.md) | Approval matrix, what counts as approval, emergency path |
 | [`configuration.md`](configuration.md) | Configuration: environment variables, per-request model, data connections |
 | [`api.md`](api.md) | API: endpoints, errors, authentication |

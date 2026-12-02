@@ -27,8 +27,7 @@ scope — build what was asked.
 
 ### 2. Design
 Architectural changes get an ADR in `doc/adr/` before code (existing rule).
-Sketch data shapes, API contracts, and which guardrails apply
-(`doc/guardrails.md`).
+Sketch data shapes, API contracts, and which guardrails apply.
 
 Gate: ADR merged for architectural changes; guardrails named for the rest.
 
@@ -53,7 +52,7 @@ Gate: tests exist for the change and the full suites pass.
 ### 5. Evaluate
 For behavior changes (prompts, tools, models, frameworks): run a fixed
 check that proves the behavior — the recorded eval set
-(`python -m agent_api.evals`, see `doc/evals.md`) for tool behavior,
+(`python -m agent_api.evals`) for tool behavior,
 plus the manual 6×7 tool-use check over `/api/chat` for
 model-involved behavior. Never ship a behavior change on vibes. Never
 tune on the test set (the frozen-rule discipline from the trading
@@ -86,7 +85,6 @@ Gate: someone would notice, and the fix path is written down.
 
 - [ ] Proposal exists; scope not invented
 - [ ] ADR merged (if architectural)
-- [ ] Guardrails from `doc/guardrails.md` applied
 - [ ] Unit + functional tests added; `pytest` / `npm test` green
 - [ ] Behavior check run and recorded (if behavior changed)
 - [ ] Approval per `doc/approvals.md` obtained

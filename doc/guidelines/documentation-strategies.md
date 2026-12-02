@@ -43,9 +43,9 @@ chapter from the index (`doc/README.md`).
 | 1 — What the system is | Overview, how a question is answered, capability discovery | `doc/overview.md` |
 | 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/guidelines/hexagonal-architecture.md` |
 | 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/guidelines/deployment-strategies.md` |
-| 4 — Building on it | Capabilities, generator skill, evals, developer guide, observability | `doc/data-capabilities.md` |
+| 4 — Building on it | Capabilities, generator skill, developer guide | `doc/data-capabilities.md` |
 | 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/guidelines/deployment-strategies.md` |
-| 6 — Reference | Lifecycle, guardrails, approvals, configuration, API, ADRs | `doc/configuration.md` |
+| 6 — Reference | Lifecycle, approvals, configuration, API, ADRs | `doc/configuration.md` |
 
 ## Where things go
 
@@ -53,13 +53,13 @@ chapter from the index (`doc/README.md`).
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
 | Running it (no containers, containers, kind, Lambda) | `doc/guidelines/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
-| Building on it (capabilities, evals, contributor guide) | `doc/data-capabilities.md`, `doc/evals.md`, `doc/developer-guide.md` |
-| Observability (tracing, metrics) | `doc/observability.md` |
+| Building on it (capabilities, contributor guide) | `doc/data-capabilities.md`, `doc/developer-guide.md` |
+| Observability decisions (tracing, metrics) | `doc/adr/0009-observability-otlp.md`, `doc/adr/0010-langgraph-otel-detail.md` |
 | Deploying it (strategies, manifests, Terraform) | `doc/guidelines/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
 | Configuration (env vars) | `doc/configuration.md` |
 | API (endpoints, errors, auth) | `doc/api.md` |
 | Decisions | `doc/adr/NNNN-short-name.md` — appendix, never renumber |
-| Process (lifecycle, guardrails, approvals) | `doc/agent-lifecycle.md`, `doc/guardrails.md`, `doc/approvals.md` |
+| Process (lifecycle, approvals) | `doc/agent-lifecycle.md`, `doc/approvals.md` |
 | Review records | Frozen, unedited, uncommitted by design |
 
 ## Rules

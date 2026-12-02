@@ -1,1 +1,1 @@
-"""Recorded eval set runner (see doc/evals.md)."""
+"""Recorded eval set runner."""
