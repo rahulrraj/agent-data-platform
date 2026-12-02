@@ -455,7 +455,11 @@ can move.
   with identical SHAs). Local-only since then: `a8a449c`
   (platform principles: portable tools first — Postgres, portable
   NoSQL) + (this note commit — its SHA is recorded at the next
-  push). Note: the push worked
+  push). Local-only since then: `e45f845`
+  (generic guidelines move to doc/guidelines/ — the four files,
+  copyable to a new project; platform-principles generalized) +
+  (this note commit — its SHA is recorded at the next push). Note:
+  the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
