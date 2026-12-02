@@ -452,7 +452,10 @@ can move.
   (this note commit — its SHA is recorded at the next push). Pushed
   2026-12-02, remote tip verified
   `14be374466bdea621e2f32e26d0b4a67b64baa6f` (3 commits replayed
-  with identical SHAs). Note: the push worked
+  with identical SHAs). Local-only since then: `a8a449c`
+  (platform principles: portable tools first — Postgres, portable
+  NoSQL) + (this note commit — its SHA is recorded at the next
+  push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
