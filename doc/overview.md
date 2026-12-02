@@ -162,6 +162,10 @@ Tools are defined once as Strands `@tool` functions; the LangGraph adapter
 translates them to LangChain tools at the framework boundary. Embeddings stay
 on the provider path either way.
 
+The Ollama adapter fixes `temperature=0, max_tokens=512` — deliberate:
+small models go off the rails otherwise (runaway generations, echoed
+tool defs).
+
 The answering model can also vary per request: `ALLOWED_MODELS` maps
 caller-facing keys to `{provider, model}` and the request's optional `model`
 field selects one (ADR 0007). The framework does not vary per request.

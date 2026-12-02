@@ -43,7 +43,7 @@ chapter from the index (`doc/README.md`).
 | 1 — What the system is | Overview, how a question is answered, capability discovery | `doc/overview.md` |
 | 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/guidelines/hexagonal-architecture.md` |
 | 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/guidelines/deployment-strategies.md` |
-| 4 — Building on it | Capabilities, generator skill, developer guide | `doc/data-capabilities.md` |
+| 4 — Building on it | Capabilities, generator skill | `doc/data-capabilities.md` |
 | 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/guidelines/deployment-strategies.md` |
 | 6 — Reference | Lifecycle, approvals, configuration, API, ADRs | `doc/configuration.md` |
 
@@ -53,7 +53,7 @@ chapter from the index (`doc/README.md`).
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
 | Running it (no containers, containers, kind, Lambda) | `doc/guidelines/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
-| Building on it (capabilities, contributor guide) | `doc/data-capabilities.md`, `doc/developer-guide.md` |
+| Building on it (capabilities) | `doc/data-capabilities.md` |
 | Observability decisions (tracing, metrics) | `doc/adr/0009-observability-otlp.md`, `doc/adr/0010-langgraph-otel-detail.md` |
 | Deploying it (strategies, manifests, Terraform) | `doc/guidelines/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
 | Configuration (env vars) | `doc/configuration.md` |
@@ -99,6 +99,5 @@ chapter start-here files, the ADR numbers.
   with their steps; the rules now say the canonical doc holds the
   steps and reference docs point back to it.
 - 2026-12-02: one fact, one place — never put the same information
-  in two documents; point, don't restate. The developer guide no
-  longer restates the hexagonal rules; it points at them and lists
-  only this repo's concrete inventory.
+  in two documents; point, don't restate. The code layout now lives
+  only in hexagonal §2.

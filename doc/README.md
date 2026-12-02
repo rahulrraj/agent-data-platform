@@ -56,7 +56,6 @@ Part 2's chapters are the generic guidelines — see
 | --- | --- |
 | [`data-capabilities.md`](data-capabilities.md) | Registry format, discovery/execution flow, embedding cache, guardrails, access model |
 | [`../skills/capability-generator/SKILL.md`](../skills/capability-generator/SKILL.md) | Project skill: draft capability YAML from a Swagger/OpenAPI spec, review, merge, test |
-| [`developer-guide.md`](developer-guide.md) | Contributor handbook: tool/provider conventions, operations, sandbox quirks |
 
 ## Part 5 — Deploying it
 

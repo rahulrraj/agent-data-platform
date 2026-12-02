@@ -19,6 +19,11 @@ building blocks, and `tools/` is where a contributor looks first.
 Tool functions must stay technology-independent. A tool that needs outbound
 I/O goes through a core-owned port (§4) — see AGENTS.md and
 doc/data-capabilities.md.
+
+Tool functions stay pure and dependency-free; the one-line docstring is
+what the model reads to decide when to call the tool — make it specific.
+`tools/get_current_time` is the one exception: it reads the clock, because
+reporting the current time is its entire job.
 """
 
 from __future__ import annotations

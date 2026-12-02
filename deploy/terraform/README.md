@@ -133,6 +133,9 @@ Do not commit state files (`.gitignore` covers `*.tfstate*`,
   default stays `AWS_IAM`. A browser cannot sign `AWS_IAM` requests,
   so with the default the CloudFront UI uses the JWT-authenticated
   path (`NONE` + CloudFront + WAF) before browser traffic works.
+
+- **No API Gateway.** Its 29s timeout cannot serve `/api/chat`; the
+  front door is the Function URL.
 - **CORS:** set the stack's `cors_origins` variable to the real UI
   origin(s) (e.g. the CloudFront `ui_url`); it is passed to the
   function as `CORS_ORIGINS` (comma-joined). Leaving it empty keeps

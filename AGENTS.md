@@ -33,11 +33,6 @@ each file lists the values to replace:
   first (Postgres for relational, portable NoSQL for NoSQL). Read it
   before picking a database, queue, cache, or other backing service.
 
-This project only:
-
-- Detail: `doc/developer-guide.md` (tool/provider conventions,
-  operations, sandbox quirks).
-
 ## Project skills
 
 Reusable workflows live in `skills/`, colocated with the repo
