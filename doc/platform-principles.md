@@ -29,6 +29,12 @@ services, or proprietary APIs in the core.
   (conversation history today, vector memory tomorrow) sits behind a port.
   `ConversationRepository` has in-memory, SQLite, and Postgres adapters
   behind the same port; switching stores never touches services.
+- **Portable tools first.** When a capability needs a backing service,
+  evaluate the option that runs anywhere before any cloud-managed-only
+  alternative. Database: Postgres first for relational data — it runs
+  self-hosted or managed on every cloud. NoSQL the same way: a portable
+  store first (e.g. MongoDB), not a single-cloud store (DynamoDB,
+  Cosmos DB, Firestore). A cloud-only service needs a stated reason.
 - **Ruled out:** provider SDK types outside `adapters/`, cloud-specific
   queues/caches wired directly into services, credentials fetched anywhere
   except through config.
@@ -89,7 +95,8 @@ The platform must not care which model answers — local, free-tier, or paid.
 
 | Principle        | Status | Notes                                                                 |
 | ---------------- | ------ | --------------------------------------------------------------------- |
-| Cloud agnostic   | ✅     | No cloud SDKs; Dockerfile; env-only config; state behind ports        |
+| Cloud agnostic   | ✅     | No cloud SDKs; Dockerfile; env-only config; state behind ports;       |
+|                  |        | portable tools first (Postgres first for relational)                   |
 | Resilient        | ✅     | Error translation ✅; bounded calls ✅; retries with backoff ✅        |
 |                  |        | (`platform/`); readiness probe ✅; SQLite store ✅ (durable, 1 host)   |
 |                  |        | Postgres store ✅ (shared across instances, multi-instance ready)     |

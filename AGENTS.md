@@ -24,6 +24,10 @@ Strategies to read before the work they govern:
   dependency directions) and `doc/platform-principles.md` (platform
   qualities). Read them before changing code structure, adding a tool,
   provider, or framework.
+- Portable tools first: `doc/platform-principles.md` §1 — when a
+  backing service is needed, evaluate the runs-anywhere option first
+  (Postgres for relational, portable NoSQL for NoSQL). Read it before
+  picking a database, queue, cache, or other backing service.
 - Detail: `doc/developer-guide.md` (tool/provider conventions,
   operations, sandbox quirks).
 
