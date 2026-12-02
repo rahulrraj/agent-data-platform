@@ -467,7 +467,9 @@ can move.
   commit — its SHA is recorded at the next push). Local-only since
   then: `6839bb9` (platform principles: observability, guardrails,
   testing strategies sections added) + (this note commit — its SHA
-  is recorded at the next push). Note: the push worked
+  is recorded at the next push). Pushed 2026-12-02, remote tip
+  verified `fe107396d2454b132313cc53bec01642727ae4c0` (5 commits
+  replayed with identical SHAs). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
