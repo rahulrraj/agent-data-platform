@@ -464,8 +464,10 @@ can move.
   with identical SHAs). Local-only since then: `b4cec54`
   (evals, guardrails, observability, architecture-reference docs
   removed with all live references; features stay) + (this note
-  commit — its SHA is recorded at the next push). Note: the push
-  worked
+  commit — its SHA is recorded at the next push). Local-only since
+  then: `6839bb9` (platform principles: observability, guardrails,
+  testing strategies sections added) + (this note commit — its SHA
+  is recorded at the next push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
