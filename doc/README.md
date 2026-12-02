@@ -67,7 +67,6 @@ Process reference:
 | Document | What it is |
 | --- | --- |
 | [`agent-lifecycle.md`](agent-lifecycle.md) | ADLC: stages, gates, and the ship checklist |
-| [`working-standards.md`](working-standards.md) | Working standards: the rules that prevent rework, and how the standards are reviewed and refined |
 | [`guardrails.md`](guardrails.md) | Guardrail catalog — enforced vs. planned, honestly marked |
 | [`approvals.md`](approvals.md) | Approval matrix, what counts as approval, emergency path |
 | [`configuration.md`](configuration.md) | Configuration: environment variables, per-request model, data connections |
