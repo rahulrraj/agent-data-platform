@@ -50,7 +50,7 @@ chapter from the index (`doc/README.md`).
 | Thing | Goes in |
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
-| Running it (no containers, containers, kind, Lambda) | `doc/deployment-strategies.md` — the four ways, steps included |
+| Running it (no containers, containers, kind, Lambda) | `doc/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
 | Building on it (capabilities, evals, contributor guide) | `doc/data-capabilities.md`, `doc/evals.md`, `doc/developer-guide.md` |
 | Observability (tracing, metrics) | `doc/observability.md` |
 | Deploying it (strategies, manifests, Terraform) | `doc/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
@@ -62,6 +62,10 @@ chapter from the index (`doc/README.md`).
 
 ## Rules
 
+- One fact, one place. Never put the same information in two
+  documents — the second copy drifts. A document that needs
+  another's fact points at it (file + section); it does not restate
+  it.
 - Every document carries its own `Contents` section at the top.
 - `doc/README.md` is the central index. A new document gets an index
   row in the same change.
@@ -92,3 +96,7 @@ chapter start-here files, the ADR numbers.
   `doc/deployment-strategies.md` — the four ways live in one place
   with their steps; the rules now say the canonical doc holds the
   steps and reference docs point back to it.
+- 2026-12-02: one fact, one place — never put the same information
+  in two documents; point, don't restate. The developer guide no
+  longer restates the hexagonal rules; it points at them and lists
+  only this repo's concrete inventory.

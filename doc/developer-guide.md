@@ -1,9 +1,10 @@
 # Developer guide
 
-Working notes for this repo: layout, conventions, configuration, and
-the quirks of the dev VM. The mandatory rules live in `AGENTS.md`;
-this doc holds the detail behind them. Keep it current when the code
-changes.
+Working notes for this repo: the concrete layout, conventions,
+configuration, and quirks of the dev VM. The rules behind them live
+in `doc/hexagonal-architecture.md` (structure) and
+`doc/working-standards.md` (working standards). Keep it current when
+the code changes.
 
 ## Contents
 
@@ -16,45 +17,42 @@ changes.
 
 ## Layout
 
-This repo follows `doc/hexagonal-architecture.md` for *structure* and
-`doc/platform-principles.md` for *platform qualities*. The placement
-test in §11 of the architecture doc decides where code goes.
+Structure rules live in `doc/hexagonal-architecture.md` (§2 default
+structure, §3 call rules, §5 error flow, §7 configuration) — this
+section lists only what this repo concretely has. The placement test
+in §11 decides where new code goes.
 
-- `controllers/` — inbound adapters only (currently HTTP). Parse/validate,
-  invoke the use case, map errors to transport status. Never touch adapters.
-- `services/` — use cases. `AskAgentService` depends on ports + domain only.
-  Port errors become `AskAgentError` subclasses here (§5).
-- `domain/` — technology-independent: `conversation.py` (Turn/Conversation),
-  `prompts.py` (system prompt builder). Domain imports nothing else.
-- `tools/` — one folder per tool plugin (`tools/<name>/tool.py`), auto-discovered
-  by `load_tools()`. Top-level rather than under domain/ per ADR 0001
-  (`doc/adr/0001-tools-top-level-folder.md`).
-- `ports/` — outbound contracts: `ModelGateway` (model + tool loop),
-  `ConversationRepository` (app-owned history). Port errors live beside the
-  port (`ModelGatewayError`).
-- `adapters/` — concrete implementations, named `<Technology><PortName>`:
-  `OllamaModelGateway`, `GeminiModelGateway`, `LangGraphOllamaGateway`,
-  `LangGraphGeminiGateway` (framework × provider matrix, resolved in the
-  composition root from `AGENT_FRAMEWORK` × `AGENT_MODEL_PROVIDER`; see
-  ADR 0003). Adapters translate provider failures into port errors.
-- `config/` — `settings.py` loads/parses/validates env vars. Nothing else
-  reads the environment, except the composition root's proxy strip
-  (ADR 0005) — the one sanctioned exception.
-- `composition.py` — composition root: the ONLY place that reads Settings
-  and picks adapters. No business logic. `main.py` is a thin CLI
-  entrypoint over `composition.build_app()`; `controllers/lambda_handler.py`
+- `controllers/` — HTTP inbound adapters;
+  `controllers/lambda_handler.py` is the Lambda entrypoint.
+- `services/` — `AskAgentService`.
+- `domain/` — `conversation.py` (Turn/Conversation), `prompts.py`
+  (system prompt builder).
+- `tools/` — one folder per tool plugin (`tools/<name>/tool.py`),
+  auto-discovered by `load_tools()`. Top-level rather than under
+  `domain/` per ADR 0001 (`doc/adr/0001-tools-top-level-folder.md`).
+- `ports/` — `ModelGateway` (model + tool loop),
+  `ConversationRepository` (app-owned history).
+- `adapters/` — `OllamaModelGateway`, `GeminiModelGateway`,
+  `LangGraphOllamaGateway`, `LangGraphGeminiGateway` (framework ×
+  provider matrix, ADR 0003).
+- `config/` — `settings.py` loads/parses/validates env vars. The
+  composition root's proxy strip is the one exception (ADR 0005).
+- `composition.py` — composition root (`build_app()`). `main.py` is
+  a thin CLI entrypoint over it; `controllers/lambda_handler.py`
   imports `build_app` from `composition`, never from `main`.
-- `src/ui/` — React chat frontend (Vite). Talks to the API over HTTP/SSE only;
-  never imports backend code. See `src/ui/README.md`.
-- `registry/` — data capability registry YAML (see `doc/data-capabilities.md`).
+- `src/ui/` — React chat frontend (Vite). Talks to the API over
+  HTTP/SSE only; never imports backend code. See `src/ui/README.md`.
+- `registry/` — data capability registry YAML (see
+  `doc/data-capabilities.md`).
 - `evals/` — recorded eval set: golden cases + fixture registry/spec
   at repo root, runner in `src/agent_api/evals/`; run with
   `python -m agent_api.evals` (see `doc/evals.md`).
-- `capability_import/` — offline tooling that drafts registry YAML from specs;
-  not part of the runtime path (see `doc/data-capabilities.md`).
+- `capability_import/` — offline tooling that drafts registry YAML
+  from specs; not part of the runtime path (see
+  `doc/data-capabilities.md`).
 
-Create only the folders the project needs (`workflows/`, `mappers/` were
-deliberately skipped). `platform/` holds retry primitives.
+This repo has no `workflows/` or `mappers/` folders. `platform/`
+holds retry primitives.
 
 ## Tools
 
@@ -62,14 +60,15 @@ deliberately skipped). `platform/` holds retry primitives.
   @tool-decorated functions. That's it — `load_tools()` discovers the folder
   automatically, the composition root wires the tools in, and the system
   prompt names them via `build_system_prompt()`. Keep each plugin
-  self-contained; if a tool needs outbound I/O later, it must go through
-  a core-owned port (§4).
+  self-contained.
 - Factory tools: if a tool needs dependencies (registry, gateways), expose
   `create_tool(deps)` instead of bare functions — see
   `tools/discover_capability/tool.py`. `ToolDeps` carries what's available;
   factory plugins are skipped when `load_tools()` gets no deps.
 - Tool functions stay pure and dependency-free; the one-line docstring is
   what the model reads to decide when to call the tool — make it specific.
+  If a tool needs outbound I/O later, see hexagonal §4 (ports are
+  required for outbound I/O).
 - `tools/get_current_time` is the one exception to pure tool functions: it
   reads the clock (`datetime.now()`) because reporting the current time is
   its entire job.
@@ -82,8 +81,8 @@ Don't write per-entity tools. Declare capabilities in
 
 ## Providers and frameworks
 
-- New model providers: new adapter implementing `ModelGateway`, wired in
-  the composition root. Never branch on provider outside it.
+- New model providers: a new adapter for `ModelGateway` (wiring:
+  hexagonal §7).
 - New agent frameworks: new `*GatewayBase` holding the loop/stream/retry
   mechanics plus per-provider leaves; add to the matrix in the composition
   root (ADR 0003). Tools are defined once as Strands @tool functions and
