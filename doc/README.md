@@ -47,7 +47,7 @@ Part 2's chapters are the generic guidelines — see
 
 | Document | What it is |
 | --- | --- |
-| [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
+| [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): first-run steps, `run.sh` settings, troubleshooting |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
 ## Part 4 — Building on it

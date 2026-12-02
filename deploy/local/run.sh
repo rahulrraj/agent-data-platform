@@ -4,20 +4,33 @@
 # Reconstructed 2026-11-25 from Rahul's working run (2026-11-24) on his
 # laptop — see deploy/local/README.md. His values (Okta tenant, AWS SSO
 # profile, registry file) are NOT in here: everything deployment-specific
-# comes from environment variables, listed in the README. Nothing in this
-# script is a secret; the secrets arrive at runtime from your SSO
-# profile and your Okta app.
+# comes from settings, listed in the README. Nothing in this script is a
+# secret; the secrets arrive at runtime from your SSO profile and your
+# Okta app.
 #
-# Usage, from anywhere:
+# Settings live in deploy/local/.env when present (copy .env.example and
+# fill it in), otherwise in the environment. A value in .env overrides
+# an exported one when both set it — keep one source of truth: the file.
+#
+# Usage, from the repo root:
 #   deploy/local/run.sh build   # base images + API image + UI image
 #   deploy/local/run.sh up      # network + 3 containers (fresh AWS creds)
 #   deploy/local/run.sh down    # remove the containers
+#   deploy/local/run.sh status  # show which containers are running
 #
-# Requires: docker, aws CLI v2 (with an SSO profile), bash.
+# Requires: docker, bash. `up` also needs the aws CLI v2 with an SSO
+# profile when the model provider is bedrock (the default).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+
+if [[ -f "$SCRIPT_DIR/.env" ]]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$SCRIPT_DIR/.env"
+    set +a
+fi
 
 NETWORK="${NETWORK:-agent-net}"
 API_IMAGE="${API_IMAGE:-agent-api:local}"
@@ -31,16 +44,6 @@ FRONT_DOOR_CONF="${FRONT_DOOR_CONF:-$SCRIPT_DIR/front-door.conf}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 AGENT_MODEL_PROVIDER="${AGENT_MODEL_PROVIDER:-bedrock}"
 
-# Auth (fail-closed: the API refuses to start without these).
-# AUTH_ISSUER / AUTH_AUDIENCE are the API's settings; the UI reads the
-# same values at runtime from config.json, rendered by the entrypoint
-# from the UI container's env (see cmd_up) — nothing is baked into
-# the image anymore. OIDC_CLIENT_ID is the SPA app's client id, which
-# the API never needs.
-: "${AUTH_ISSUER:?set AUTH_ISSUER (e.g. https://<tenant>.oktapreview.com/oauth2/<auth-server-id>)}"
-: "${AUTH_AUDIENCE:?set AUTH_AUDIENCE (e.g. api://sandbox.example.com)}"
-: "${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID (the Okta SPA app client id)}"
-
 CAPABILITIES_PATH="${CAPABILITIES_PATH:-registry/capabilities.yaml}"
 # DATA_CONNECTIONS: either a file (DATA_CONNECTIONS_FILE) whose contents
 # become the env var, or the env var itself. The JSON holds service
@@ -51,6 +54,52 @@ if [[ -n "${DATA_CONNECTIONS_FILE:-}" ]]; then
 elif [[ -n "${DATA_CONNECTIONS:-}" ]]; then
     DATA_CONNECTIONS_ARG=(-e "DATA_CONNECTIONS=$DATA_CONNECTIONS")
 fi
+
+# Auth, resolved only when `up` runs — `build`, `down`, and `status`
+# need no settings at all. Two ways to run: with sign-in (Okta, the
+# default) or without it (AUTH_DISABLED=true, local testing only, never
+# for a shared deployment). The API itself is fail-closed — it refuses
+# to start with no issuer and no explicit opt-out — so the opt-out must
+# reach the API container too, not just the UI.
+AUTH_ENV=()
+UI_ENV=()
+resolve_auth() {
+    if [[ "${AUTH_DISABLED:-false}" == "true" ]]; then
+        AUTH_ENV=(-e "AUTH_DISABLED=true")
+        UI_ENV=(-e "AUTH_DISABLED=true")
+        return
+    fi
+    : "${AUTH_ISSUER:?set AUTH_ISSUER in deploy/local/.env or the environment (e.g. https://<tenant>.oktapreview.com/oauth2/<auth-server-id>)}"
+    : "${AUTH_AUDIENCE:?set AUTH_AUDIENCE in deploy/local/.env or the environment (e.g. api://sandbox.example.com)}"
+    : "${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID in deploy/local/.env or the environment (the Okta SPA app client id)}"
+    AUTH_ENV=(
+        -e "AUTH_ISSUER=$AUTH_ISSUER"
+        -e "AUTH_AUDIENCE=$AUTH_AUDIENCE"
+    )
+    # The UI reads the same values at runtime from config.json, rendered
+    # by the entrypoint from the UI container's env — nothing is baked
+    # into the image anymore. apiUrl stays empty here: the UI calls
+    # relative /api/* through the front door.
+    UI_ENV=(
+        -e "OIDC_ISSUER=$AUTH_ISSUER"
+        -e "OIDC_CLIENT_ID=$OIDC_CLIENT_ID"
+        -e "OIDC_AUDIENCE=$AUTH_AUDIENCE"
+    )
+}
+
+# Plain-English preflights: Docker's own errors ("Cannot connect to the
+# Docker daemon", "Unable to find image") say nothing a first-timer can
+# act on, so check first and say what to do.
+need_docker() {
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker is not installed. Install Docker Desktop (https://www.docker.com/products/docker-desktop/) and try again." >&2
+        exit 1
+    fi
+    if ! docker info >/dev/null 2>&1; then
+        echo "Docker is installed but not running. Start Docker Desktop and try again." >&2
+        exit 1
+    fi
+}
 
 # Base images come from ECR Public directly in the Dockerfiles
 # (Docker Hub 429s on rate-limited networks), so there is no
@@ -70,45 +119,61 @@ build_ui() {
 }
 
 cmd_build() {
+    need_docker
     build_api
     build_ui
 }
 
 cmd_up() {
-    : "${AWS_PROFILE:?set AWS_PROFILE (an SSO profile; its credentials are exported fresh on every up)}"
+    need_docker
+    resolve_auth
+
+    # Idempotent: a previous `up` (or a half-failed one) leaves containers
+    # behind, and `docker run --name` refuses a taken name. Remove them
+    # first so re-running `up` — e.g. for fresh AWS creds — just works.
+    docker rm -f agent-api agent-ui agent-door 2>/dev/null || true
     docker network create "$NETWORK" 2>/dev/null || true
 
-    # API: settings go in as environment variables. AWS credentials are
-    # short-lived keys exported from the SSO profile — they expire, so
-    # if Bedrock calls start failing, run `up` again for fresh ones.
-    # A deployed container would use an IAM role instead (see README).
+    # AWS credentials, bedrock only: an Ollama or Gemini run needs no AWS
+    # at all. The keys are short-lived, so if Bedrock calls start failing,
+    # run `up` again for fresh ones. A deployed container would use an
+    # IAM role instead (see README).
+    AWS_ENV=()
+    if [[ "$AGENT_MODEL_PROVIDER" == "bedrock" ]]; then
+        : "${AWS_PROFILE:?set AWS_PROFILE in deploy/local/.env or the environment (an SSO profile; its credentials are exported fresh on every up)}"
+        if ! command -v aws >/dev/null 2>&1; then
+            echo "The aws CLI is not installed. Install AWS CLI v2 (https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and try again." >&2
+            exit 1
+        fi
+        if ! aws sts get-caller-identity --profile "$AWS_PROFILE" >/dev/null 2>&1; then
+            echo "AWS sign-in has expired, or the profile '$AWS_PROFILE' does not exist. Run: aws sso login --profile $AWS_PROFILE" >&2
+            exit 1
+        fi
+        AWS_ENV=(--env-file <(aws configure export-credentials \
+            --profile "$AWS_PROFILE" --format env-no-export))
+    fi
+
+    # Images must exist — `up` before `build` fails with a confusing
+    # "Unable to find image" from Docker.
+    for img in "$API_IMAGE" "$UI_IMAGE"; do
+        if ! docker image inspect "$img" >/dev/null 2>&1; then
+            echo "Image $img is not built yet. Run: deploy/local/run.sh build" >&2
+            exit 1
+        fi
+    done
+
+    # API: settings go in as environment variables.
     docker run -d --name agent-api --network "$NETWORK" -p "$API_PORT:8000" \
-        --env-file <(aws configure export-credentials \
-            --profile "$AWS_PROFILE" --format env-no-export) \
+        "${AWS_ENV[@]}" \
         -e "AWS_REGION=$AWS_REGION" \
         -e "AGENT_MODEL_PROVIDER=$AGENT_MODEL_PROVIDER" \
-        -e "AUTH_ISSUER=$AUTH_ISSUER" \
-        -e "AUTH_AUDIENCE=$AUTH_AUDIENCE" \
+        "${AUTH_ENV[@]}" \
         -e "CAPABILITIES_PATH=$CAPABILITIES_PATH" \
         "${DATA_CONNECTIONS_ARG[@]}" \
         "$API_IMAGE"
 
     # UI: nginx serving the production build on port 8080, reachable
     # only on the Docker network — the front door is the only way in.
-    # Its OIDC/API config is rendered into config.json at container
-    # start from these env vars (docker-entrypoint.sh): the issuer and
-    # audience are the API's values, the client id is the SPA app's.
-    # apiUrl stays empty here — the UI calls relative /api/* through
-    # the front door. AUTH_DISABLED is passed through only when set
-    # (the no-auth dev shortcut — never for a shared deployment).
-    UI_ENV=(
-        -e "OIDC_ISSUER=$AUTH_ISSUER"
-        -e "OIDC_CLIENT_ID=$OIDC_CLIENT_ID"
-        -e "OIDC_AUDIENCE=$AUTH_AUDIENCE"
-    )
-    if [[ -n "${AUTH_DISABLED:-}" ]]; then
-        UI_ENV+=(-e "AUTH_DISABLED=$AUTH_DISABLED")
-    fi
     docker run -d --name agent-ui --network "$NETWORK" "${UI_ENV[@]}" "$UI_IMAGE"
 
     # Front door: nginx on host port 8501, the address registered in
@@ -123,19 +188,32 @@ cmd_up() {
 }
 
 cmd_down() {
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "Docker is not installed; nothing to stop."
+        return
+    fi
     docker rm -f agent-api agent-ui agent-door 2>/dev/null || true
     docker network rm "$NETWORK" 2>/dev/null || true
+}
+
+cmd_status() {
+    need_docker
+    docker ps --filter "name=agent-api" --filter "name=agent-ui" --filter "name=agent-door" \
+        --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+    echo "UI: http://localhost:$FRONT_DOOR_PORT"
 }
 
 case "${1:-}" in
     build) cmd_build ;;
     up)    cmd_up ;;
     down)  cmd_down ;;
+    status) cmd_status ;;
     *)
-        echo "usage: $0 {build|up|down}" >&2
-        echo "  build  # API image + UI image (bases from ECR Public)" >&2
-        echo "  up     # network + 3 containers (fresh AWS credentials each time)" >&2
-        echo "  down   # remove the containers" >&2
+        echo "usage: $0 {build|up|down|status}" >&2
+        echo "  build   # API image + UI image (bases from ECR Public)" >&2
+        echo "  up      # network + 3 containers (fresh AWS credentials each time)" >&2
+        echo "  down    # remove the containers" >&2
+        echo "  status  # show which containers are running" >&2
         exit 2
         ;;
 esac

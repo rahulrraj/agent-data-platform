@@ -3,54 +3,107 @@
 Three containers on one Docker network: the API, the UI (nginx serving
 the production build), and an nginx front door that routes `/api/*` to
 the API and everything else to the UI — the local equivalent of the k8s
-Ingress (`deploy/k8s/base/ingress.yaml`). The steps live in
+Ingress (`deploy/k8s/base/ingress.yaml`). The generic template for this
+way of running a project is
 [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md)
-§2; this file is the `run.sh` reference: its settings table and notes.
+§2; the steps below are this project's.
 
 ## Contents
 
-- [Prerequisites](#prerequisites)
-- [Run it](#run-it)
+- [What you need](#what-you-need)
+- [First run](#first-run)
+- [Everyday use](#everyday-use)
+- [Trying it without Okta](#trying-it-without-okta)
 - [Settings](#settings)
 - [Notes](#notes)
 - [Troubleshooting](#troubleshooting)
 
-## Prerequisites
+## What you need
 
-- Docker, aws CLI v2, bash.
-- An AWS SSO profile with Bedrock access (`us.anthropic.claude-sonnet-5-5`
-  and `amazon.titan-embed-text-v2:0` in `us-east-1`).
-- An Okta SPA app (Okta first, generic OIDC path — ADR 0008) with the
-  front-door address registered as a sign-in redirect URI **and** a
-  Trusted Origin (CORS). Default address: `http://localhost:8501`.
-- The repo checked out (the script defaults `REPO_DIR` to the repo that
-  contains it).
+- **Docker Desktop** — install from
+  <https://www.docker.com/products/docker-desktop/> and start it.
+  On a Mac that is the whole install; on Windows it needs WSL 2,
+  which the installer sets up.
+- **A terminal** with `bash` (macOS Terminal, or Git Bash / WSL on
+  Windows).
+- **The repo checked out**, and these commands run from the repo root
+  (the folder containing `deploy/`).
+- **Sign-in, one of two ways:**
+  - An Okta SPA app (Okta first, generic OIDC path — ADR 0008), with
+    `http://localhost:8501` registered as a sign-in redirect URI
+    **and** a Trusted Origin (CORS). The UI sends Okta exactly that
+    address — scheme, host, and port must match, no path after it.
+  - Or no sign-in at all — see [Trying it without Okta](#trying-it-without-okta).
+- **For the default model (Bedrock):** AWS CLI v2 — install from
+  <https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html> —
+  and an AWS SSO profile with Bedrock access
+  (`us.anthropic.claude-sonnet-5-5` and `amazon.titan-embed-text-v2:0`
+  in `us-east-1`). No profile yet? Run `aws configure sso` and follow
+  the prompts (SSO start URL + region come from your AWS admin).
+  An Ollama or Gemini run needs no AWS — set `AGENT_MODEL_PROVIDER`
+  in `.env` (see [Settings](#settings)).
 
-## Run it
+## First run
+
+1. **Get the four values.** In Okta, open your SPA app and copy:
+   `AUTH_ISSUER` is the authorization server's issuer URL
+   (`https://<tenant>.oktapreview.com/oauth2/<auth-server-id>`);
+   `AUTH_AUDIENCE` is the API audience (`api://...`); `OIDC_CLIENT_ID`
+   is the app's client id. `AWS_PROFILE` is your SSO profile name.
+2. **Save them in one file** — no exports to remember:
+   ```bash
+   cp deploy/local/.env.example deploy/local/.env
+   ```
+   Open `deploy/local/.env` in any text editor and fill in the four
+   values. The file is gitignored; it never gets committed.
+3. **Build the images** (first run only, a few minutes):
+   ```bash
+   deploy/local/run.sh build
+   ```
+4. **Start the stack:**
+   ```bash
+   deploy/local/run.sh up
+   ```
+5. **Open <http://localhost:8501> and sign in.** The Okta login page
+   appears, then the chat UI. To check the API is up, open
+   <http://localhost:8501/api/health> — it should show
+   `"status": "ok"`.
+
+## Everyday use
 
 ```bash
-export AWS_PROFILE=<your SSO profile>
-export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
-export AUTH_AUDIENCE=api://<your api audience>
-export OIDC_CLIENT_ID=<the Okta SPA app's client id>
-
-deploy/local/run.sh build   # base images + API image + UI image
-deploy/local/run.sh up      # network + 3 containers (fresh AWS creds)
-deploy/local/run.sh down    # remove the containers
+deploy/local/run.sh up      # start (also refreshes AWS credentials)
+deploy/local/run.sh status  # show which containers are running
+deploy/local/run.sh down    # stop and remove the containers
 ```
 
-Then open `http://localhost:8501` and sign in.
+Re-running `up` is the normal way to recover: it removes the old
+containers first, so it never complains about a taken name, and it
+exports fresh AWS credentials each time. Changing a setting in `.env`
+is a restart (`up` again), not a rebuild.
+
+## Trying it without Okta
+
+Set `AUTH_DISABLED=true` in `deploy/local/.env` and leave the three
+Okta values empty. Sign-in is skipped entirely — the API and the UI
+both honor it. Local testing only, never for a shared deployment:
+with auth off, anyone who can reach the API can read any session.
 
 ## Settings
 
+Every setting can go in `deploy/local/.env` (preferred) or be
+exported in the terminal. A value in `.env` overrides an exported one
+when both set it.
+
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `AWS_PROFILE` | — (required for `up`) | SSO profile; credentials are exported fresh on every `up` |
+| `AWS_PROFILE` | — (required for `up`, bedrock only) | SSO profile; credentials are exported fresh on every `up` |
 | `AWS_REGION` | `us-east-1` | Bedrock region |
 | `AGENT_MODEL_PROVIDER` | `bedrock` | `ollama` / `gemini` / `bedrock` |
-| `AUTH_ISSUER` | — (required) | OIDC issuer for the API (fail-closed: the API refuses to start without it); the UI renders the same value into its runtime config |
-| `AUTH_AUDIENCE` | — (required) | Expected `aud` claim; same for the API and the UI |
-| `OIDC_CLIENT_ID` | — (required for `up`) | Okta SPA app's client id, for the UI's runtime config (not a secret) |
+| `AUTH_ISSUER` | — (required, unless no-auth) | OIDC issuer for the API (fail-closed: the API refuses to start without it); the UI renders the same value into its runtime config |
+| `AUTH_AUDIENCE` | — (required, unless no-auth) | Expected `aud` claim; same for the API and the UI |
+| `OIDC_CLIENT_ID` | — (required for `up`, unless no-auth) | Okta SPA app's client id, for the UI's runtime config (not a secret) |
+| `AUTH_DISABLED` | `false` | `true` skips sign-in entirely (local testing only) |
 | `CAPABILITIES_PATH` | `registry/capabilities.yaml` | Registry file inside the API image |
 | `DATA_CONNECTIONS_FILE` | — | File whose contents become `DATA_CONNECTIONS` (service credentials — never commit it) |
 | `DATA_CONNECTIONS` | — | Same, as an env var directly |
@@ -94,6 +147,17 @@ Function URL `NONE` + CloudFront + WAF) is recorded in `TODO.md`,
 
 ## Troubleshooting
 
+- **`run.sh` says `set AUTH_ISSUER` (or another setting):** the value
+  is missing from `deploy/local/.env` and the environment. Open the
+  file and fill it in — or, to skip sign-in, set `AUTH_DISABLED=true`
+  and leave the Okta values empty.
+- **"Docker is not installed" / "Docker is not running":** install
+  Docker Desktop (link above) and start it — the whale icon in the
+  menu bar should say it is running — then try again.
+- **"Image … is not built yet":** run `deploy/local/run.sh build`
+  before `up`.
+- **"AWS sign-in has expired":** run
+  `aws sso login --profile <your profile>` and then `up` again.
 - **API exits at startup with an AUTH error:** the auth config is
   fail-closed. Either `AUTH_ISSUER` + `AUTH_AUDIENCE` are unset (set
   them), or they are set to placeholders (set your tenant).
@@ -103,7 +167,7 @@ Function URL `NONE` + CloudFront + WAF) is recorded in `TODO.md`,
   `run.sh up` — no rebuild is needed, only a restart.
 - **Login redirects back with an error / Okta rejects the redirect:**
   the origin is not registered in Okta, or not registered exactly
-  (scheme + host + port must match `window.location.origin`).
+  (scheme + host + port must match `http://localhost:8501`).
 - **Bedrock calls start failing:** the short-lived SSO credentials
   expired — re-run `run.sh up` for fresh ones.
 - **UI shows "API offline":** the UI image serves only static files;
