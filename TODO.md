@@ -449,8 +449,10 @@ can move.
   `66b18610bb6d9eb21d00540d002c422c91f6f8a9` (3 commits replayed
   with identical SHAs). Local-only since then: `2b9ef86`
   (working standards doc removed, with all live references) +
-  (this note commit — its SHA is recorded at the next push). Note:
-  the push worked
+  (this note commit — its SHA is recorded at the next push). Pushed
+  2026-12-02, remote tip verified
+  `14be374466bdea621e2f32e26d0b4a67b64baa6f` (3 commits replayed
+  with identical SHAs). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
