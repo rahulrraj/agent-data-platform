@@ -3,7 +3,8 @@
 > **Generic guideline.** Copy this file to a new project; replace only the project-specific values listed below.
 
 Cross-cutting qualities for an agent platform: **cloud-agnostic**,
-**resilient**, **multi-runtime**, **model-agnostic**.
+**resilient**, **multi-runtime**, **model-agnostic**, **observable**,
+**guarded**, and **tested**.
 
 Companion to `doc/guidelines/hexagonal-architecture.md` (which governs *structure* —
 where code lives and what may depend on what). This doc governs *platform
@@ -17,6 +18,9 @@ which model answers.
 - [2. Resilient](#2-resilient)
 - [3. Multiple runtimes](#3-multiple-runtimes)
 - [4. Model agnostic](#4-model-agnostic)
+- [5. Observability](#5-observability)
+- [6. Guardrails](#6-guardrails)
+- [7. Testing strategies](#7-testing-strategies)
 - [Conformance checklist](#conformance-checklist)
 
 ## Project-specific values
@@ -30,6 +34,10 @@ with its own names. Everything else in this file is the guideline.
 - Store settings: `CONVERSATION_STORE`, `SQLITE_PATH`
 - Adapter tests: `tests/adapters/`
 - Frameworks named in the checklist: Strands, LangGraph
+- Read-only mode: `mode: read`, enforced by executors; row cap 50 per
+  execution (HTTP opt-in to 500)
+- Eval set: `evals/`, run via `python -m agent_api.evals`; discovery
+  threshold 0.60 with margin 0.05, calibrated on live embeddings
 
 ## 1. Cloud agnostic
 
@@ -104,6 +112,77 @@ The platform must not care which model answers — local, free-tier, or paid.
 - **Prove it per provider.** Every model adapter gets an integration test
   against the real provider. A provider without a passing integration test is not supported.
 
+## 5. Observability
+
+The system must be diagnosable without leaking what it saw.
+
+- **Traces and metrics are independent.** Either may be on while the
+  other is off; neither depends on the other.
+- **Content capture is off, enforced in code.** No prompts,
+  completions, message content, row contents, parameter values, or
+  bearer tokens in spans, logs, or metrics. A framework's default is
+  not to be trusted here — re-check the default and the redaction on
+  every upgrade.
+- **Backend-agnostic export.** Standard OTLP over HTTP, configured by
+  environment. No backend-specific code; a deployment-layer adapter
+  bridges to backends that need signing.
+- **Telemetry never fails startup or a request.** With no endpoint
+  configured it is a strict no-op: no provider, no exporter, no
+  network attempts.
+- **Serverless flushes explicitly.** Background batching loses spans
+  across freeze/thaw; flush per invocation.
+- **Measure what the span carries.** Record token usage from the span
+  that carries it — probe first, because two spans can carry the same
+  usage and double-count. No per-model attribution unless the span
+  carries a model id; no derived cost without supplied pricing.
+
+## 6. Guardrails
+
+What constrains the agent, and what is still only planned.
+
+- **Enforced in code, not documented as intent.** A guardrail that
+  lives only in a doc is a gap. Keep a catalog that marks each one
+  enforced, partial, or planned — honestly; promote a row to
+  enforced only when the enforcement exists in code or a running
+  process.
+- **Fail closed.** Missing auth configuration refuses to start; a
+  disabled flag never silently beats a configured issuer.
+- **Least privilege by default.** Data access is read-only, minimal
+  columns, capped rows; the model supplies parameter values while
+  queries and URLs stay fixed in reviewed configuration; service
+  credentials are scoped down; secrets never live in the repo.
+- **Identity binds the session.** Every session and turn is owned by
+  its principal; a user sees only their own sessions.
+- **Budgets bound the blast radius.** Input size, hops, tokens, and
+  cost each get a cap. A cap that doesn't exist yet is a planned
+  item, not a silent unlimited.
+- **Audit what the agent did.** Discovery, execution, and auth
+  decisions leave a record; without it, a bad run can't be
+  reconstructed.
+
+## 7. Testing strategies
+
+The test pyramid lives in hexagonal §9 — test at the boundary that
+owns the risk (domain pure, services with fake ports, adapters
+against real systems, controllers at the boundary, architecture
+rules enforced in CI). This section covers the behavior net on top
+of it.
+
+- **Keep a recorded eval set for behavior.** Golden cases +
+  controls, runnable offline, green or red in seconds. A behavior
+  change runs the set before it ships.
+- **Frozen: never edit a case to make it pass** — fix the code. A
+  deliberate behavior change updates the case in the same change,
+  with the reason recorded.
+- **Calibrate on real data.** Discovery thresholds are calibrated on
+  live embeddings with a margin; re-calibrate when the embedding
+  model changes.
+- **A stubbed harness proves mechanics, not quality.** A hermetic
+  run with a keyword stand-in proves the loop works; it says nothing
+  about real ranking, value extraction, or embedding quality.
+  Model-involved behavior still needs a live check the harness
+  can't give.
+
 ## Conformance checklist
 
 | Principle        | Status | Notes                                                                 |
@@ -115,5 +194,12 @@ The platform must not care which model answers — local, free-tier, or paid.
 |                  |        | Postgres store ✅ (shared across instances, multi-instance ready)     |
 | Multi-runtime    | ✅     | Controller seam exists; HTTP built, core untouched by design          |
 | Model agnostic   | ✅     | Port + provider adapters × framework switch |
+| Observability    | ✅     | Traces + metrics, content capture forced off, backend-agnostic;       |
+|                  |        | live-backend verification still open                                  |
+| Guardrails       | ◐      | Read-only + caps + session binding + fail-closed enforced; audit log, |
+|                  |        | output filtering, token/cost budgets, input size cap, injection       |
+|                  |        | handling, per-user roles planned                                      |
+| Testing          | ✅     | Recorded eval set green; pyramid per hexagonal §9; discovery          |
+| strategies       |        | threshold calibrated on live embeddings                               |
 
-**Legend:** ✅ holds today · ❌ planned
+**Legend:** ✅ holds today · ◐ partially enforced · ❌ planned
