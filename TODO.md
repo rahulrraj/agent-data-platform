@@ -435,7 +435,10 @@ can move.
   (minimum four ways, not exactly four) + (this note commit — its
   SHA is recorded at the next push). Pushed 2026-12-02, remote tip
   verified `8c2bbd2f39c7205e8292829e55d61630549c9cfe` (3 commits
-  replayed with identical SHAs). Note: the push worked
+  replayed with identical SHAs). Local-only since then: `7a9b2e3`
+  (UI serving added: Kubernetes pod vs CloudFront) + (this note
+  commit — its SHA is recorded at the next push). Note: the push
+  worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
