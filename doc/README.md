@@ -20,7 +20,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 | Document | What it is |
 | --- | --- |
 | [`../README.md`](../README.md) | Book cover: what the platform is, quick start, chapter map |
-| [`overview.md`](overview.md) | Overview: system and sequence diagrams, how a question is answered (including the recency history window and per-user sessions), capability discovery, layers, switching framework/model, resilience, project map, principles |
+| [`overview.md`](overview.md) | Overview: system and sequence diagrams, how a question is answered (including the recency history window and per-user sessions), capability discovery, switching framework/model, resilience, principles |
 | [`../AGENTS.md`](../AGENTS.md) | Machine-facing pointers to the strategy docs + TODO first |
 | [`../TODO.md`](../TODO.md) | Living list: follow-ups, planned gaps, blocked verifications — review before implementing anything |
 
@@ -47,7 +47,7 @@ the top. The root [`../README.md`](../README.md) is the book cover
 | [`data-capabilities.md`](data-capabilities.md) | Registry format, discovery/execution flow, embedding cache, guardrails, access model |
 | [`../skills/capability-generator/SKILL.md`](../skills/capability-generator/SKILL.md) | Project skill: draft capability YAML from a Swagger/OpenAPI spec, review, merge, test |
 | [`evals.md`](evals.md) | Recorded eval set: golden capability-behavior cases, run offline with `python -m agent_api.evals` |
-| [`developer-guide.md`](developer-guide.md) | Contributor handbook: layout, tool/provider conventions, operations, sandbox quirks |
+| [`developer-guide.md`](developer-guide.md) | Contributor handbook: tool/provider conventions, operations, sandbox quirks |
 | [`observability.md`](observability.md) | Observability: OTLP tracing and metrics (ADR 0009, LangGraph detail ADR 0010) |
 | [`documentation-strategies.md`](documentation-strategies.md) | Documentation strategies: the two document kinds (AGENTS.md for machines, book README for people), the six-part book, where things go — a template for new projects |
 

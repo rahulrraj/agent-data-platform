@@ -38,7 +38,7 @@ chapter from the index (`doc/README.md`).
 
 | Part | What it holds | Start here |
 | --- | --- | --- |
-| 1 — What the system is | Overview, how a question is answered, capability discovery, project map | `doc/overview.md` |
+| 1 — What the system is | Overview, how a question is answered, capability discovery | `doc/overview.md` |
 | 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/hexagonal-architecture.md` |
 | 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/deployment-strategies.md` |
 | 4 — Building on it | Capabilities, generator skill, evals, developer guide, observability | `doc/data-capabilities.md` |

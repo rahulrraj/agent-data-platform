@@ -1,58 +1,18 @@
 # Developer guide
 
-Working notes for this repo: the concrete layout, conventions,
-configuration, and quirks of the dev VM. The rules behind them live
-in `doc/hexagonal-architecture.md` (structure) and
-`doc/working-standards.md` (working standards). Keep it current when
-the code changes.
+Working notes for this repo: the concrete conventions, configuration,
+and quirks of the dev VM. The structure lives in
+`doc/hexagonal-architecture.md`; the rules behind it in
+`doc/working-standards.md`. For the UI, see `src/ui/README.md`.
+Keep it current when the code changes.
 
 ## Contents
 
-- [Layout](#layout)
 - [Tools](#tools)
 - [Data capabilities](#data-capabilities)
 - [Providers and frameworks](#providers-and-frameworks)
 - [Resilience and operations](#resilience-and-operations)
 - [Sandbox quirks (this dev VM only)](#sandbox-quirks-this-dev-vm-only)
-
-## Layout
-
-Structure rules live in `doc/hexagonal-architecture.md` (§2 default
-structure, §3 call rules, §5 error flow, §7 configuration) — this
-section lists only what this repo concretely has. The placement test
-in §11 decides where new code goes.
-
-- `controllers/` — HTTP inbound adapters;
-  `controllers/lambda_handler.py` is the Lambda entrypoint.
-- `services/` — `AskAgentService`.
-- `domain/` — `conversation.py` (Turn/Conversation), `prompts.py`
-  (system prompt builder).
-- `tools/` — one folder per tool plugin (`tools/<name>/tool.py`),
-  auto-discovered by `load_tools()`. Top-level rather than under
-  `domain/` per ADR 0001 (`doc/adr/0001-tools-top-level-folder.md`).
-- `ports/` — `ModelGateway` (model + tool loop),
-  `ConversationRepository` (app-owned history).
-- `adapters/` — `OllamaModelGateway`, `GeminiModelGateway`,
-  `LangGraphOllamaGateway`, `LangGraphGeminiGateway` (framework ×
-  provider matrix, ADR 0003).
-- `config/` — `settings.py` loads/parses/validates env vars. The
-  composition root's proxy strip is the one exception (ADR 0005).
-- `composition.py` — composition root (`build_app()`). `main.py` is
-  a thin CLI entrypoint over it; `controllers/lambda_handler.py`
-  imports `build_app` from `composition`, never from `main`.
-- `src/ui/` — React chat frontend (Vite). Talks to the API over
-  HTTP/SSE only; never imports backend code. See `src/ui/README.md`.
-- `registry/` — data capability registry YAML (see
-  `doc/data-capabilities.md`).
-- `evals/` — recorded eval set: golden cases + fixture registry/spec
-  at repo root, runner in `src/agent_api/evals/`; run with
-  `python -m agent_api.evals` (see `doc/evals.md`).
-- `capability_import/` — offline tooling that drafts registry YAML
-  from specs; not part of the runtime path (see
-  `doc/data-capabilities.md`).
-
-This repo has no `workflows/` or `mappers/` folders. `platform/`
-holds retry primitives.
 
 ## Tools
 
@@ -78,11 +38,16 @@ holds retry primitives.
 Don't write per-entity tools. Declare capabilities in
 `registry/capabilities.yaml` and let `discover_capability` /
 `execute_capability` serve them (`doc/data-capabilities.md`, ADR 0002).
+Registry YAML lives in `registry/`; the generator that drafts it from
+specs lives in `capability_import/` (not part of the runtime path).
 
 ## Providers and frameworks
 
 - New model providers: a new adapter for `ModelGateway` (wiring:
   hexagonal §7).
+- Adapters in this repo: `OllamaModelGateway`, `GeminiModelGateway`,
+  `BedrockModelGateway`, `LangGraphOllamaGateway`,
+  `LangGraphGeminiGateway`.
 - New agent frameworks: new `*GatewayBase` holding the loop/stream/retry
   mechanics plus per-provider leaves; add to the matrix in the composition
   root (ADR 0003). Tools are defined once as Strands @tool functions and

@@ -7,10 +7,8 @@ What the system is and how it is put together. Parts 1–2 of the book; the full
 - [System overview](#system-overview)
 - [How a question is answered](#how-a-question-is-answered)
 - [How data capabilities are discovered and run](#how-data-capabilities-are-discovered-and-run)
-- [Layers and dependency rules](#layers-and-dependency-rules)
 - [Switching framework and model](#switching-framework-and-model)
 - [Resilience](#resilience)
-- [Project map](#project-map)
 - [Principles in one line each](#principles-in-one-line-each)
 
 ## System overview
@@ -146,34 +144,6 @@ checklist (descriptions as user needs, example values, merge, test).
   query: "SELECT name, tier, region FROM dim_customers WHERE customer_id = %(customer_id)s"
 ```
 
-## Layers and dependency rules
-
-```mermaid
-flowchart TB
-    CT["<b>controllers/</b> — inbound<br/>parse input, call the use case,<br/>map errors to HTTP status"]
-    SV["<b>services/</b> — use cases<br/>AskAgentService depends on<br/>ports + domain only"]
-    PT["<b>ports/</b> — contracts<br/>ModelGateway · ConversationRepository<br/>CapabilityRepository · CapabilityExecutor · EmbeddingGateway"]
-    DM["<b>domain/</b> — pure logic<br/>conversation · capability ·<br/>prompt builder · cosine math"]
-    TL["<b>tools/</b> — plugins<br/>one folder per tool;<br/>bare functions or create_tool(deps)"]
-    AD["<b>adapters/</b> — implement ports<br/>gateways · repositories · executors<br/>all SDKs live here"]
-    PL["<b>platform/</b> — shared technical capabilities<br/>retry with backoff + jitter"]
-    MN(["<b>composition.py</b> — composition root<br/>ONLY place that reads config<br/>ONLY place that picks adapters"])
-
-    CT --> SV --> PT
-    TL --> PT
-    SV --> DM
-    AD -. implements .-> PT
-    AD --> PL
-    MN -. wires .-> CT
-    MN -. wires .-> AD
-    MN -. wires .-> TL
-```
-
-Rules: dependencies point one way (`controllers → services → ports`,
-adapters implement ports). Tools never touch SDKs — data access goes through
-a core-owned port. `config/settings.py` is the only place that reads the
-environment.
-
 ## Switching framework and model
 
 `composition.py` resolves the framework × provider matrix. The service only ever
@@ -207,37 +177,6 @@ field selects one (ADR 0007). The framework does not vary per request.
   Postgres built for multi-instance).
 
 **Part 3 — Running it locally.**
-
-## Project map
-
-```text
-src/agent_api/
-  composition.py          composition root: reads config, wires everything
-  main.py                 thin CLI entrypoint over composition.build_app()
-  config/settings.py      load/parse/validate settings (env vars)
-  controllers/http.py     inbound HTTP adapter: routes, validation, error mapping
-  services/ask_agent.py   the "ask the agent" use case (depends only on ports)
-  domain/                 technology-independent core: conversation, capability,
-                          prompt builder, cosine similarity
-  tools/                  one folder per tool plugin (auto-discovered, see ADR 0001)
-                          factory plugins expose create_tool(deps) for injection
-  ports/                  outbound contracts: model_gateway, conversation_repository,
-                          capability_repository, capability_executor,
-                          embedding_gateway, embedding_cache
-  adapters/               port implementations: strands/langgraph gateways (× ollama/gemini),
-                          memory/sqlite repos, yaml registry, http/snowflake/sqlserver
-                          executors, ollama/gemini embeddings, sqlite embedding cache
-  capability_import/      spec → draft capability YAML (swagger now, snowflake planned)
-  platform/               shared technical capabilities: retry with backoff
-registry/capabilities.yaml
-src/ui/                      React chat frontend (see src/ui/README.md)
-skills/capability-generator/ project skill: generate → review → merge → test
-doc/
-  hexagonal-architecture.md
-  platform-principles.md  cloud-agnostic, resilient, multi-runtime, model-agnostic
-  data-capabilities.md    registry-driven org data access (Snowflake/SQL Server/HTTP)
-  adr/                    architecture decision records
-```
 
 ## Principles in one line each
 

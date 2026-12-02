@@ -28,7 +28,7 @@ Strategies to read before the work they govern:
   dependency directions) and `doc/platform-principles.md` (platform
   qualities). Read them before changing code structure, adding a tool,
   provider, or framework.
-- Detail: `doc/developer-guide.md` (layout, tool/provider conventions,
+- Detail: `doc/developer-guide.md` (tool/provider conventions,
   operations, sandbox quirks).
 
 ## Project skills
