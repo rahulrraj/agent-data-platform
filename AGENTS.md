@@ -12,22 +12,29 @@ and blocked verifications. Review it when adding any implementation,
 and update it when your change closes an item, changes its status, or
 creates a new follow-up. Don't let it go stale.
 
-Strategies to read before the work they govern:
+Strategies to read before the work they govern. Guidelines are
+generic — in `doc/guidelines/`, copy that folder to any new project;
+each file lists the values to replace:
 
-- Deployment strategies: `doc/deployment-strategies.md` — the four
-  ways to run a project and what goes in `deploy/` for each. Read the
-  relevant part before deploying or touching deployment wiring.
-- Documentation strategies: `doc/documentation-strategies.md`. Read
-  it before writing or restructuring a document — it decides what goes
-  where in the book, and how a new document is shaped.
-- Structure rules: `doc/hexagonal-architecture.md` (layers, ports,
-  dependency directions) and `doc/platform-principles.md` (platform
-  qualities). Read them before changing code structure, adding a tool,
-  provider, or framework.
-- Portable tools first: `doc/platform-principles.md` §1 — when a
-  backing service is needed, evaluate the runs-anywhere option first
-  (Postgres for relational, portable NoSQL for NoSQL). Read it before
-  picking a database, queue, cache, or other backing service.
+- Deployment strategies: `doc/guidelines/deployment-strategies.md` —
+  the four ways to run a project and what goes in `deploy/` for each.
+  Read the relevant part before deploying or touching deployment wiring.
+- Documentation strategies:
+  `doc/guidelines/documentation-strategies.md`. Read it before writing
+  or restructuring a document — it decides what goes where in the
+  book, and how a new document is shaped.
+- Structure rules: `doc/guidelines/hexagonal-architecture.md`
+  (layers, ports, dependency directions) and
+  `doc/guidelines/platform-principles.md` (platform qualities). Read
+  them before changing code structure, adding a tool, provider, or
+  framework.
+- Portable tools first: `doc/guidelines/platform-principles.md` §1 —
+  when a backing service is needed, evaluate the runs-anywhere option
+  first (Postgres for relational, portable NoSQL for NoSQL). Read it
+  before picking a database, queue, cache, or other backing service.
+
+This project only:
+
 - Detail: `doc/developer-guide.md` (tool/provider conventions,
   operations, sandbox quirks).
 

@@ -33,7 +33,7 @@ Sketch data shapes, API contracts, and which guardrails apply
 Gate: ADR merged for architectural changes; guardrails named for the rest.
 
 ### 3. Build
-Follow `doc/hexagonal-architecture.md` and `AGENTS.md`. Guardrails apply
+Follow `doc/guidelines/hexagonal-architecture.md` and `AGENTS.md`. Guardrails apply
 from the first commit, not as a hardening pass at the end.
 
 Gate: conventions hold (ports, dependency direction, config only in

@@ -1,20 +1,35 @@
 # Platform Principles
 
-Cross-cutting qualities for this agent platform: **cloud-agnostic**,
+> **Generic guideline.** Copy this file to a new project; replace only the project-specific values listed below.
+
+Cross-cutting qualities for an agent platform: **cloud-agnostic**,
 **resilient**, **multi-runtime**, **model-agnostic**.
 
-Companion to `doc/hexagonal-architecture.md` (which governs *structure* —
+Companion to `doc/guidelines/hexagonal-architecture.md` (which governs *structure* —
 where code lives and what may depend on what). This doc governs *platform
 qualities* — what the system must hold true regardless of where it runs or
 which model answers.
 
 ## Contents
 
+- [Project-specific values](#project-specific-values)
 - [1. Cloud agnostic](#1-cloud-agnostic)
 - [2. Resilient](#2-resilient)
 - [3. Multiple runtimes](#3-multiple-runtimes)
 - [4. Model agnostic](#4-model-agnostic)
 - [Conformance checklist](#conformance-checklist)
+
+## Project-specific values
+
+The examples below are this project's; a new project replaces them
+with its own names. Everything else in this file is the guideline.
+
+- Port names: `ModelGateway`, `ConversationRepository`
+- Composition-root factory: `composition.build_gateway()` (and
+  `build_tool_deps()` for embeddings)
+- Store settings: `CONVERSATION_STORE`, `SQLITE_PATH`
+- Adapter tests: `tests/adapters/`
+- Frameworks named in the checklist: Strands, LangGraph
 
 ## 1. Cloud agnostic
 
@@ -27,7 +42,7 @@ services, or proprietary APIs in the core.
   once in `config/settings.py`. No baked-in endpoints, regions, or credentials.
 - **State behind ports.** Anything that could become a managed service
   (conversation history today, vector memory tomorrow) sits behind a port.
-  `ConversationRepository` has in-memory, SQLite, and Postgres adapters
+  E.g. a conversation store with in-memory, SQLite, and Postgres adapters
   behind the same port; switching stores never touches services.
 - **Portable tools first.** When a capability needs a backing service,
   evaluate the option that runs anywhere before any cloud-managed-only
@@ -57,13 +72,13 @@ in predictable ways instead of hanging or leaking internals.
   (model reachable, store writable) for load balancers.
 - **Stateless where it counts.** Gateways are stateless per call, so any
   instance can serve any request. History durability comes from the store
-  adapter: in-memory (default, process-local), SQLite (`CONVERSATION_STORE=sqlite`,
-  survives restarts, single host), or Postgres (`CONVERSATION_STORE=postgres`,
-  shared across instances for multi-instance deployments).
+  adapter: in-memory (default, process-local), SQLite (survives restarts,
+  single host), or Postgres (shared across instances for multi-instance
+  deployments).
 
 ## 3. Multiple runtimes
 
-One core, many entry points (architecture reference §8). The HTTP API is one
+One core, many entry points (hexagonal §8). The HTTP API is one
 controller; a CLI, a chat widget backend, or a scheduled job are others —
 all sharing `services/`, `domain/`, `ports/`, and `tools/` unchanged.
 
@@ -78,18 +93,16 @@ all sharing `services/`, `domain/`, `ports/`, and `tools/` unchanged.
 
 The platform must not care which model answers — local, free-tier, or paid.
 
-- **All model access goes through the `ModelGateway` port.** Provider SDKs
+- **All model access goes through the model port.** Provider SDKs
   appear only in `adapters/`. Services and controllers never import them.
 - **Tools are provider-neutral.** Tool functions are plain Python +
   `@tool` metadata; each adapter translates them into its runtime's tool
   format. No provider types in tool code.
-- **Provider selection lives in exactly one place:**
-  `composition.build_gateway()` (and `composition.build_tool_deps()` for
-  embeddings), driven by config. Adding a provider = new adapter
-  + one branch in the composition root.
+- **Provider selection lives in exactly one place:** a single gateway
+  factory in the composition root, driven by config. Adding a provider
+  = new adapter + one branch in the composition root.
 - **Prove it per provider.** Every model adapter gets an integration test
-  against the real provider (see `tests/adapters/`). A provider without a
-  passing integration test is not supported.
+  against the real provider. A provider without a passing integration test is not supported.
 
 ## Conformance checklist
 
@@ -101,6 +114,6 @@ The platform must not care which model answers — local, free-tier, or paid.
 |                  |        | (`platform/`); readiness probe ✅; SQLite store ✅ (durable, 1 host)   |
 |                  |        | Postgres store ✅ (shared across instances, multi-instance ready)     |
 | Multi-runtime    | ✅     | Controller seam exists; HTTP built, core untouched by design          |
-| Model agnostic   | ✅     | Port + provider adapters × framework switch (strands\|langgraph, ADR 0003) |
+| Model agnostic   | ✅     | Port + provider adapters × framework switch |
 
 **Legend:** ✅ holds today · ❌ planned

@@ -57,8 +57,8 @@ does.
 - Each rule is three parts: the principle, one line on what went wrong
   here, and a checklist item to copy into the new project's plan.
 - This doc does **not** replace the governing docs. Structure and layering
-  live in `doc/hexagonal-architecture.md`; platform qualities live in
-  `doc/platform-principles.md`; settled decisions live in `doc/adr/`.
+  live in `doc/guidelines/hexagonal-architecture.md`; platform qualities live in
+  `doc/guidelines/platform-principles.md`; settled decisions live in `doc/adr/`.
   Where this doc overlaps them, it points at them rather than restating
   them.
 - Full evidence for every rule below — file paths, counts, and the
@@ -237,7 +237,7 @@ its session with no recovery short of DB surgery.
 - [ ] Set explicit timeouts on every model construction (match the
       120 s precedent set by the Ollama adapter); a gateway without a
       timeout contradicts "bound every outbound call"
-      (`platform-principles.md` §2).
+      (`doc/guidelines/platform-principles.md` §2).
 - [ ] Persist tool results (or a compacted summary) in conversation
       turns and re-seed them in framework-native form — otherwise
       multi-turn chaining ("what about the second order?") silently
@@ -789,9 +789,9 @@ This doc is a lessons-learned checklist, not the architecture. The
 following live where they belong, and this doc does not restate or
 override them:
 
-- **Structure and layering** — `doc/hexagonal-architecture.md`
+- **Structure and layering** — `doc/guidelines/hexagonal-architecture.md`
   (one-way dependency rule, placement test, port rules) and
-  `doc/platform-principles.md` (cloud-agnostic, resilient,
+  `doc/guidelines/platform-principles.md` (cloud-agnostic, resilient,
   multi-runtime, model-agnostic). If a rule here ever seems to conflict
   with those docs, those docs win and this doc needs a correction.
 - **Settled decisions** — `doc/adr/0001` (tools top-level),

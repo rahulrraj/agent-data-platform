@@ -4,7 +4,7 @@ Three containers on one Docker network: the API, the UI (nginx serving
 the production build), and an nginx front door that routes `/api/*` to
 the API and everything else to the UI — the local equivalent of the k8s
 Ingress (`deploy/k8s/base/ingress.yaml`). The steps live in
-[`doc/deployment-strategies.md`](../../doc/deployment-strategies.md)
+[`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md)
 §2; this file is the `run.sh` reference: its settings table and notes.
 
 ## Contents

@@ -6,8 +6,22 @@ the top. The root [`../README.md`](../README.md) is the book cover
 (what it is, quick start, chapter map); Part 1's chapter is
 [`overview.md`](overview.md). This index is the map for the rest.
 
+## Guidelines — generic, copy to a new project
+
+These four files are generic guidelines, not this project. Copy
+`doc/guidelines/` to any new project; each file lists the values to
+replace. Everything else in this index is specific to this project.
+
+| Document | What it is |
+| --- | --- |
+| [`guidelines/deployment-strategies.md`](guidelines/deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — plus UI serving (CloudFront vs Kubernetes); the template for new projects (steps live in the `deploy/` READMEs) |
+| [`guidelines/documentation-strategies.md`](guidelines/documentation-strategies.md) | Documentation strategies: the two document kinds (AGENTS.md for machines, book README for people), the six-part book, where things go — a template for new projects |
+| [`guidelines/hexagonal-architecture.md`](guidelines/hexagonal-architecture.md) | Structure rules copied from the original Drive doc: layers, ports, dependency directions, placement test |
+| [`guidelines/platform-principles.md`](guidelines/platform-principles.md) | Platform qualities: cloud-agnostic, resilient, multi-runtime, model-agnostic + conformance checklist |
+
 ## Contents
 
+- [Guidelines — generic, copy to a new project](#guidelines--generic-copy-to-a-new-project)
 - [Part 1 — What the system is](#part-1--what-the-system-is)
 - [Part 2 — Orientation / architecture](#part-2--orientation--architecture)
 - [Part 3 — Running it locally](#part-3--running-it-locally)
@@ -28,15 +42,12 @@ the top. The root [`../README.md`](../README.md) is the book cover
 
 | Document | What it is |
 | --- | --- |
-| [`hexagonal-architecture.md`](hexagonal-architecture.md) | Structure rules copied from the original Drive doc: layers, ports, dependency directions, placement test |
-| [`platform-principles.md`](platform-principles.md) | Platform qualities: cloud-agnostic, resilient, multi-runtime, model-agnostic + conformance checklist |
 | [`architecture-reference.md`](architecture-reference.md) | Checklist distilled from building this platform — the boundaries to get right first time on the next project |
 
 ## Part 3 — Running it locally
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — plus UI serving (CloudFront vs Kubernetes); the template for new projects (steps live in the `deploy/` READMEs) |
 | [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): the `run.sh` settings table and notes |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
@@ -49,13 +60,11 @@ the top. The root [`../README.md`](../README.md) is the book cover
 | [`evals.md`](evals.md) | Recorded eval set: golden capability-behavior cases, run offline with `python -m agent_api.evals` |
 | [`developer-guide.md`](developer-guide.md) | Contributor handbook: tool/provider conventions, operations, sandbox quirks |
 | [`observability.md`](observability.md) | Observability: OTLP tracing and metrics (ADR 0009, LangGraph detail ADR 0010) |
-| [`documentation-strategies.md`](documentation-strategies.md) | Documentation strategies: the two document kinds (AGENTS.md for machines, book README for people), the six-part book, where things go — a template for new projects |
 
 ## Part 5 — Deploying it
 
 | Document | What it is |
 | --- | --- |
-| [`deployment-strategies.md`](deployment-strategies.md) | Deployment strategies: the four ways to run it (local without a container, local in a container, Kubernetes, serverless) — a template for new projects |
 | [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, kind rehearsal, EKS steps, apply warnings, TLS warning, troubleshooting |
 | [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, first-deployment steps, pipelines/OIDC, GitLab CI |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |

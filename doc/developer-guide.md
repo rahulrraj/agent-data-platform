@@ -2,7 +2,7 @@
 
 Working notes for this repo: the concrete conventions, configuration,
 and quirks of the dev VM. The structure lives in
-`doc/hexagonal-architecture.md`. For the UI, see `src/ui/README.md`.
+`doc/guidelines/hexagonal-architecture.md`. For the UI, see `src/ui/README.md`.
 Keep it current when the code changes.
 
 ## Contents

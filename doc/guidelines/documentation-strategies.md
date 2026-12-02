@@ -1,5 +1,7 @@
 # Documentation strategies
 
+> **Generic guideline.** Copy this file to a new project; replace only the project-specific values listed under [Template](#template).
+
 ## Contents
 
 - [Purpose](#purpose)
@@ -16,7 +18,7 @@ Every project needs two kinds of documents, and they serve different
 readers. This file decides how documents are shaped, so an agent
 writing a document in a new project creates it the same way without
 being guided every time. It is the companion to
-`deployment-strategies.md`: that file is the template for deployment
+`doc/guidelines/deployment-strategies.md`: that file is the template for deployment
 decisions, this one is the template for documents.
 
 ## The two kinds of document
@@ -39,10 +41,10 @@ chapter from the index (`doc/README.md`).
 | Part | What it holds | Start here |
 | --- | --- | --- |
 | 1 — What the system is | Overview, how a question is answered, capability discovery | `doc/overview.md` |
-| 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/hexagonal-architecture.md` |
-| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/deployment-strategies.md` |
+| 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/guidelines/hexagonal-architecture.md` |
+| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/guidelines/deployment-strategies.md` |
 | 4 — Building on it | Capabilities, generator skill, evals, developer guide, observability | `doc/data-capabilities.md` |
-| 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/deployment-strategies.md` |
+| 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/guidelines/deployment-strategies.md` |
 | 6 — Reference | Lifecycle, guardrails, approvals, configuration, API, ADRs | `doc/configuration.md` |
 
 ## Where things go
@@ -50,10 +52,10 @@ chapter from the index (`doc/README.md`).
 | Thing | Goes in |
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
-| Running it (no containers, containers, kind, Lambda) | `doc/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
+| Running it (no containers, containers, kind, Lambda) | `doc/guidelines/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
 | Building on it (capabilities, evals, contributor guide) | `doc/data-capabilities.md`, `doc/evals.md`, `doc/developer-guide.md` |
 | Observability (tracing, metrics) | `doc/observability.md` |
-| Deploying it (strategies, manifests, Terraform) | `doc/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
+| Deploying it (strategies, manifests, Terraform) | `doc/guidelines/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
 | Configuration (env vars) | `doc/configuration.md` |
 | API (endpoints, errors, auth) | `doc/api.md` |
 | Decisions | `doc/adr/NNNN-short-name.md` — appendix, never renumber |
@@ -93,7 +95,7 @@ chapter start-here files, the ADR numbers.
 - 2026-11-30: created — two document kinds, the six-part book, where
   things go, and the rules, per Rahul's voice-call framing.
 - 2026-12-01: Part 3 (running it) now points at
-  `doc/deployment-strategies.md` — the four ways live in one place
+  `doc/guidelines/deployment-strategies.md` — the four ways live in one place
   with their steps; the rules now say the canonical doc holds the
   steps and reference docs point back to it.
 - 2026-12-02: one fact, one place — never put the same information

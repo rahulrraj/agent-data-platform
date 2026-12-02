@@ -1,5 +1,7 @@
 # Deployment strategies
 
+> **Generic guideline.** Copy `doc/guidelines/` to a new project; replace only the project-specific values listed below.
+
 ## Contents
 
 - [Purpose](#purpose)
@@ -19,7 +21,8 @@ Template. Every project has a minimum of four ways to run it. An
 agent starting a new project follows this file and creates each way
 under `deploy/` — scripts and instructions included — with no
 further guidance. A project may add more ways (a fifth platform,
-say); these four are the minimum, not the whole set. Copy this file, `deploy/`, and the CI workflows into the
+say); these four are the minimum, not the whole set. Copy
+`doc/guidelines/`, `deploy/`, and the CI workflows into the
 new project and replace only the project-specific values below.
 
 Nothing in this file describes any one project. Project detail —

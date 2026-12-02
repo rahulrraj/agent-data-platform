@@ -5,7 +5,7 @@ cloud-agnostic story. You need a cluster, an ingress controller, and a
 container registry. This file is the manifest reference: the layout,
 the kind rehearsal, the EKS steps, the two warnings, and
 manifest-specific notes. The four ways to run the project are mapped
-in [`doc/deployment-strategies.md`](../../doc/deployment-strategies.md).
+in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md).
 
 ## Contents
 

@@ -1,5 +1,7 @@
 # Architecture Reference
 
+> **Generic guideline.** Copy this file to any new project as-is; the examples are placeholders.
+
 > **Source:** Google Drive doc "# Architecture Reference" (Engineering, v1.0, last updated 2026-10-06). Copied into this repo so the architecture rules live beside the code. The Drive copy remains the original.
 
 > **Version:** 1.0  

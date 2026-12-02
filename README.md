@@ -22,17 +22,17 @@ curl -X POST localhost:8000/api/ask \
 
 No containers needed for this. For the other three ways to run
 (container, Kubernetes, Lambda), see
-[`doc/deployment-strategies.md`](doc/deployment-strategies.md).
+[`doc/guidelines/deployment-strategies.md`](doc/guidelines/deployment-strategies.md).
 
 ## Chapters
 
 | Part | What it covers | Start here |
 | --- | --- | --- |
 | 1 — What the system is | Overview, how a question is answered, capability discovery, project map | [`doc/overview.md`](doc/overview.md) |
-| 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | [`doc/hexagonal-architecture.md`](doc/hexagonal-architecture.md) |
-| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | [`doc/deployment-strategies.md`](doc/deployment-strategies.md) |
+| 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | [`doc/guidelines/hexagonal-architecture.md`](doc/guidelines/hexagonal-architecture.md) |
+| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | [`doc/guidelines/deployment-strategies.md`](doc/guidelines/deployment-strategies.md) |
 | 4 — Building on it | Capabilities, generator skill, evals, developer guide, observability | [`doc/data-capabilities.md`](doc/data-capabilities.md) |
-| 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | [`doc/deployment-strategies.md`](doc/deployment-strategies.md) |
+| 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | [`doc/guidelines/deployment-strategies.md`](doc/guidelines/deployment-strategies.md) |
 | 6 — Reference | Lifecycle, guardrails, approvals, configuration, API, ADRs | [`doc/configuration.md`](doc/configuration.md) |
 
 Working rules for agents: [`AGENTS.md`](AGENTS.md). Living list of
