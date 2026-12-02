@@ -441,7 +441,11 @@ can move.
   one-fact-one-place rule recorded) + (this note commit — its SHA
   is recorded at the next push). Pushed 2026-12-02, remote tip
   verified `e591705bf81f34cca49dfa463adb72477c1b08f0` (5 commits
-  replayed with identical SHAs). Note: the push worked
+  replayed with identical SHAs). Local-only since then: `f1b9016`
+  (layout lives in one place: hexagonal section 2 — guide Layout
+  section and overview layer diagram + Project map deleted) +
+  (this note commit — its SHA is recorded at the next push). Note:
+  the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
