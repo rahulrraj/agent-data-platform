@@ -47,7 +47,7 @@ Part 2's chapters are the generic guidelines — see
 
 | Document | What it is |
 | --- | --- |
-| [`../deploy/local/README.md`](../deploy/local/README.md) | Local three-container stack (API + UI + nginx front door): first-run steps, `run.sh` settings, troubleshooting |
+| [`../deploy/local/README.md`](../deploy/local/README.md) | Local runs (containers and kind): first-run steps only — settings live in `deploy/local/.env.example`, the scripts print what to do when a step fails |
 | [`../src/ui/README.md`](../src/ui/README.md) | React chat UI: run it, auth, deployment wiring, history model, tests, layout |
 
 ## Part 4 — Building on it
