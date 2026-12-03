@@ -17,6 +17,8 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
+- kind.sh + localhost overlay + local README trim (2026-12-03, local-only, NOT pushed): `deploy/local/kind.sh` (`up`/`down`/`status`) does the whole kind run — cluster (kind-config.yaml, host 80/443), ingress controller, images built via run.sh and loaded into kind, Secret from `.env`, manifests applied from a temporary copy with tenant values substituted (committed ConfigMap keeps placeholders), pods restarted so a re-run of `up` takes effect (fresh creds, new images), rollout waits, prints `Ready: open http://localhost`. New overlay `deploy/k8s/overlays/kind-localhost/` (sandbox base + Postgres, Ingress host patched to `localhost` via a JSON6902 patch) supersedes the old manual example.com / self-signed TLS / `/etc/hosts` steps. `deploy/local/README.md` restructured newcomer-first (containers, then kind in the short shape: you need / start / use it / stop / if something goes wrong); `deploy/k8s/README.md` kind section is now a pointer, Layout lists the new overlay, troubleshooting kind entries repointed at kind.sh. Verified on this VM with fake docker/kind/kubectl/aws binaries: full `up` (fresh + idempotent re-run), `status`, `down`, both ConfigMap sed branches (auth + AUTH_DISABLED). NOT verified live: a real end-to-end run on a fresh kind cluster cannot happen on this VM — that test is on Rahul's laptop.
+
 - Deployment docs consolidation (2026-12-01, Rahul: one concise place,
   four strategies, no duplication, self-review loop): the four ways to
   run it now live with their steps in `doc/deployment-strategies.md`
@@ -319,7 +321,11 @@ can move.
   (Rahul's call — preview build), turn on billing (paid key, reserved
   throughput), or run tests on his own machine.
 - **Kubernetes manifests applied to a real cluster** — `deploy/k8s/` is
-  written but never applied or tested against a real cluster.
+  written but never applied or tested against a real cluster. The
+  way to run it locally is now `deploy/local/kind.sh up`
+  (kind-localhost overlay, `http://localhost`); the script itself is
+  dry-run only on this VM (fake binaries) — the first real kind run
+  is the test.
 - **Titan discovery-cutoff calibration** — the per-model cutoff for
   `amazon.titan-embed-text-v2:0` is 0.30 PROVISIONAL: a single observed
   true question scored exactly 0.30, with no margin and no false-positive

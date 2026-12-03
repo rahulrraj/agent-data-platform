@@ -26,6 +26,11 @@ in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-s
   in-cluster Postgres StatefulSet, the local-only `secret.yaml`
   template, and a kustomization that bases on `../../base`. Apply
   with `kubectl apply -k deploy/k8s/overlays/sandbox`.
+- `overlays/kind-localhost/` — the local kind run on
+  `http://localhost`: the sandbox overlay (base + in-cluster
+  Postgres) with the Ingress host patched to `localhost`. Applied by
+  `deploy/local/kind.sh up`, never by hand — kind.sh also substitutes
+  the tenant values into a temporary copy first.
 - `cloud_resources/<env>/` — Crossplane (Upbound) manifests for the AWS
   resources the cluster consumes (ECR repos, IRSA role), synced by
   ArgoCD. The sandbox-preview ECR repos are Observe-only (Terraform
@@ -43,85 +48,21 @@ in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-s
 
 ## Kind — local rehearsal
 
-The same manifests on a local kind cluster. Needs: docker, `kind`,
-`kubectl`, `openssl`. Nothing here is deployed to a cloud.
+The kind run is scripted: `deploy/local/kind.sh up` does everything
+(cluster, ingress controller, images, Secret, manifests, wait) — see
+[deploy/local/README.md](../local/README.md) ("Run it on a local
+Kubernetes cluster (kind)"). The overlay it applies is
+`overlays/kind-localhost/` (base + sandbox Postgres, Ingress host
+`localhost`); the manual steps that used to live here
+(`agent-platform.example.com`, self-signed TLS, `/etc/hosts`) are
+superseded by it. Teardown: `deploy/local/kind.sh down` (deletes the
+whole cluster, including the Postgres data and the loaded images).
+`deploy/local/run.sh down` only removes the container stack.
 
-**Status:** written from the manifests, not yet run end to end — no
-cluster is available on this VM. The pieces it relies on (images,
-Secret/ConfigMap wiring, Ingress routing) are the same ones the
-container run and the Terraform EKS workflow already use, but the
-kind-specific steps (ingress controller install, self-signed TLS,
-`/etc/hosts`) are unverified until someone runs them. If a step
-breaks, that is a real finding — bring it back and the guide gets
-fixed.
-
-```bash
-# 1. Cluster + ingress controller
-kind create cluster --name agent-platform --config deploy/local/kind-config.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
-kubectl -n ingress-nginx wait --for=condition=ready pod \
-  --selector=app.kubernetes.io/component=controller --timeout=180s
-
-# 2. Images, tagged exactly as the manifests expect.
-#    Tenant values first — run.sh build requires them set (they reach
-#    the pods via the ConfigMap in step 3, nothing is baked in).
-export AUTH_ISSUER=https://<tenant>.oktapreview.com/oauth2/<auth-server-id>
-export AUTH_AUDIENCE=api://<your api audience>
-export OIDC_CLIENT_ID=<the Okta SPA app's client id>
-API_IMAGE=agent-data-platform:latest UI_IMAGE=agent-ui:latest \
-  deploy/local/run.sh build
-kind load docker-image agent-data-platform:latest agent-ui:latest \
-  --name agent-platform
-
-# 3. Tenant + secrets. Edit deploy/k8s/base/configmap.yaml: set
-#    AUTH_ISSUER / AUTH_AUDIENCE / OIDC_CLIENT_ID to your tenant, and
-#    AGENT_MODEL_PROVIDER to "bedrock" (Sonnet — the default ollama
-#    has no server in this cluster, and the API pods stay not-ready
-#    without a model backend). AWS_REGION is already us-east-1 there.
-#    Namespace first: the Secret needs it to exist.
-kubectl apply -f deploy/k8s/base/namespace.yaml
-#    Then the Secret — in-cluster Postgres user/password are both
-#    `agent` (dev only, never prod). Bedrock needs short-lived keys
-#    from your SSO profile; they expire, so re-run this command and
-#    `kubectl -n agent-platform rollout restart deployment/agent-api`
-#    when Bedrock calls start failing. Never commit these values.
-eval "$(aws configure export-credentials --profile <your-sso-profile> --format env-no-export)"
-kubectl -n agent-platform create secret generic agent-platform-secrets \
-  --from-literal=POSTGRES_DSN='postgres://agent:agent@postgres:5432/agentdb' \
-  --from-literal=DATA_CONNECTIONS='{}' \
-  --from-literal=GEMINI_API_KEY='' \
-  --from-literal=AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
-  --from-literal=AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
-  --from-literal=AWS_SESSION_TOKEN="$AWS_SESSION_TOKEN" \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-# 4. TLS (self-signed — Okta accepts only https redirect URIs for
-#    non-localhost hosts).
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=agent-platform.example.com" \
-  -addext "subjectAltName=DNS:agent-platform.example.com"
-kubectl -n agent-platform create secret tls agent-platform-tls \
-  --cert=tls.crt --key=tls.key
-#    Uncomment the tls: block in deploy/k8s/base/ingress.yaml (it
-#    references secretName agent-platform-tls).
-
-# 5. Apply — the sandbox overlay (base + in-cluster Postgres).
-#    Its kustomization does not include secret.yaml (created in
-#    step 3), so `apply -k` is safe here.
-kubectl apply -k deploy/k8s/overlays/sandbox
-
-# 6. Host entry + Okta registration
-echo "127.0.0.1 agent-platform.example.com" | sudo tee -a /etc/hosts
-#    In Okta, register https://agent-platform.example.com as a sign-in
-#    redirect URI and Trusted Origin for the SPA app.
-```
-
-Open `https://agent-platform.example.com` (accept the self-signed
-certificate warning) and sign in.
-
-**Teardown:** `kind delete cluster --name agent-platform`. That
-removes the cluster, the Postgres data, and the images loaded into it.
-(`deploy/local/run.sh down` only removes the container stack.)
+**Status:** written from the manifests and dry-run with fake
+binaries, not yet run end to end on a real kind cluster — no cluster
+is available on this VM. If a step breaks on a real run, that is a
+real finding — bring it back and the script gets fixed.
 
 ## EKS — existing cluster
 
@@ -180,7 +121,8 @@ wants. Two things to know:
   template (untracked in git; in a fresh clone it does not exist at
   all). Its DSN password is deliberately
   non-functional (`REPLACE-ME-BEFORE-APPLYING`). Create the real
-  Secret via §3 of the canonical doc instead — never apply the template.
+  Secret with `deploy/local/kind.sh up` (kind) or the EKS steps below
+  instead — never apply the template.
 - **Terraform-managed clusters must NOT use the sandbox overlay.**
   The Terraform EKS workflow deliberately SKIPS the in-cluster
   Postgres file (an existing Postgres, supplied to the app-only EKS
@@ -238,7 +180,7 @@ adds no TLS either, so the same warning applies to that path.
   existing namespace (here: `cia`, not `agent-platform`).
 - **Route 53:** none anywhere in the repo. Real EKS needs a manual A
   alias to the ingress load balancer (or external-dns); kind uses
-  `/etc/hosts`.
+  `http://localhost` (no `/etc/hosts` entry).
 - **Ingress access log:** `base/ingress.yaml` sets
   `nginx.ingress.kubernetes.io/enable-access-log: "false"` (shared
   controller — the Okta `?code=` must never reach the log). Where you
@@ -261,12 +203,11 @@ adds no TLS either, so the same warning applies to that path.
   the origin is not registered in Okta, or not registered exactly
   (scheme + host + port must match `window.location.origin`).
 - **Bedrock calls start failing (kind):** the short-lived SSO
-  credentials expired — re-run the Secret command in the kind steps
-  above and
-  `kubectl -n agent-platform rollout restart deployment/agent-api`.
+  credentials expired — re-run `deploy/local/kind.sh up` for fresh
+  ones (it updates the Secret and restarts the pods).
 - **Ingress returns 404 (kind):** the Host header does not match
-  `agent-platform.example.com` — check the `/etc/hosts` entry and
-  that you are opening the https URL, not an IP or localhost.
+  `localhost` — open `http://localhost`, not an IP or another
+  hostname.
 - **UI shows "API offline":** the UI image serves only static files;
   `/api/*` must reach the API through the Ingress. Check the Ingress
   routing before suspecting the API.

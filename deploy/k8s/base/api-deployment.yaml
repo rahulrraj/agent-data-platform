@@ -61,7 +61,7 @@ spec:
                   key: GEMINI_API_KEY
             # Bedrock (kind/dev only — EKS uses IRSA instead): short-lived
             # keys from the SSO profile, set in the Secret — see
-            # deploy/k8s/README.md (Kind — local rehearsal). Optional refs: the pods start without
+            # deploy/local/kind.sh. Optional refs: the pods start without
             # them, but Bedrock calls (chat + Titan embeddings) fail
             # until they are present. boto3 reads all three from env.
             - name: AWS_ACCESS_KEY_ID

@@ -1,6 +1,7 @@
-# kind cluster for the local Kubernetes path (see deploy/k8s/README.md, Kind — local rehearsal).
+# kind cluster for the local Kubernetes path (see deploy/local/README.md,
+# "Run it on a local Kubernetes cluster (kind)").
 # Maps host ports 80/443 to the ingress controller so the Ingress host
-# agent-platform.example.com is reachable from the browser. Binding
+# `localhost` is reachable from the browser. Binding
 # ports below 1024 needs privileges: on Linux run kind as root (or a
 # user with the capability); on macOS/Windows Docker Desktop it works
 # as-is. If 80/443 are taken, change hostPort here and use the matching
