@@ -478,7 +478,10 @@ can move.
   (deploy/local layman review: .env file, idempotent up, no-auth
   path fixed, preflights, status command, README first-run steps)
   + (this note commit — its SHA is recorded at the next push).
-  Note: the push worked
+  Local-only since then: `eaa04e4` (UI sign-in fix from the laptop
+  run: ID-token audience is the client id, not the API audience;
+  CMD restated after ENTRYPOINT) + (this note commit — its SHA is
+  recorded at the next push). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
