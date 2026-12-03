@@ -152,8 +152,15 @@ cmd_up() {
             echo "AWS sign-in has expired, or the profile '$AWS_PROFILE' does not exist. Run: aws sso login --profile $AWS_PROFILE" >&2
             exit 1
         fi
-        AWS_ENV=(--env-file <(aws configure export-credentials \
-            --profile "$AWS_PROFILE" --format env-no-export))
+        # Load the short-lived keys into this script's environment and pass
+        # them to Docker by name (-e NAME with no value — take it from the
+        # environment). No temp file, and the values never appear on a
+        # command line. (A process substitution stored in an array does
+        # not work: bash closes /dev/fd/NN as soon as the assignment ends,
+        # so the later docker run failed with "--env-file: open
+        # /dev/fd/63: no such file or directory".)
+        eval "$(aws configure export-credentials --profile "$AWS_PROFILE" --format env)"
+        AWS_ENV=(-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN)
     fi
 
     # Images must exist — `up` before `build` fails with a confusing
