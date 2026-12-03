@@ -487,7 +487,12 @@ can move.
   (Dockerfile USER root before the chmod/chown step) + (this note
   commit — its SHA is recorded at the next push). Pushed 2026-12-03,
   remote tip verified `2d8abfe81663c1988bd77ee15eac5f474fc3f67d`
-  (2 commits replayed with identical SHAs). Note: the push worked
+  (2 commits replayed with identical SHAs). Local-only since then:
+  `c3d9519` (run.sh AWS keys via eval into the environment, not
+  --env-file <(...) in an array) + (this note commit — its SHA is
+  recorded at the next push). Pushed 2026-12-03, remote tip
+  verified `c3d9519f3372218cdbff577e427fc1188e80b338` (2 commits
+  replayed with identical SHAs). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
