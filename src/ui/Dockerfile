@@ -32,6 +32,10 @@ COPY src/ui/nginx.conf /etc/nginx/conf.d/default.conf
 COPY src/ui/docker-entrypoint.sh /docker-entrypoint.sh
 # The entrypoint runs as the nginx user (USER nginx below) and rewrites
 # config.json at startup, so it must own the html directory.
+# nginx-unprivileged already runs as the nginx user, so this step needs
+# root (as nginx it fails: "chmod: Operation not permitted"); back to
+# nginx right after.
+USER root
 RUN chmod +x /docker-entrypoint.sh \
     && chown -R nginx:nginx /usr/share/nginx/html
 USER nginx
