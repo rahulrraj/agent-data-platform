@@ -481,7 +481,9 @@ can move.
   Local-only since then: `eaa04e4` (UI sign-in fix from the laptop
   run: ID-token audience is the client id, not the API audience;
   CMD restated after ENTRYPOINT) + (this note commit — its SHA is
-  recorded at the next push). Note: the push worked
+  recorded at the next push). Pushed 2026-12-03, remote tip
+  verified `df3812215a08c90cb3ae8cdf1611b862a49a0309` (5 commits
+  replayed with identical SHAs). Note: the push worked
   the stored credential, so the Nov 15 PAT-expiry warning is stale —
   the credential is valid as of 2026-11-30. Push on Rahul's word via
   the connector API script
