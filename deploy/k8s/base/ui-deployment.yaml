@@ -38,9 +38,11 @@ spec:
           ports:
             - containerPort: 8080
           envFrom:
-            # agent-platform-config carries the OIDC values (issuer and
-            # audience as AUTH_*, client id as OIDC_CLIENT_ID); the
-            # entrypoint falls back to AUTH_* for the issuer/audience.
+            # agent-platform-config carries the OIDC values (issuer as
+            # AUTH_ISSUER, client id as OIDC_CLIENT_ID; AUTH_AUDIENCE
+            # is the API's); the entrypoint falls back to AUTH_ISSUER
+            # for the issuer, and the UI's audience stays empty (the
+            # ID token's `aud` is the client id).
             - configMapRef:
                 name: agent-platform-config
           resources:

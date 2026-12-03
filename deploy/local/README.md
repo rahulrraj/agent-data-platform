@@ -101,7 +101,7 @@ when both set it.
 | `AWS_REGION` | `us-east-1` | Bedrock region |
 | `AGENT_MODEL_PROVIDER` | `bedrock` | `ollama` / `gemini` / `bedrock` |
 | `AUTH_ISSUER` | — (required, unless no-auth) | OIDC issuer for the API (fail-closed: the API refuses to start without it); the UI renders the same value into its runtime config |
-| `AUTH_AUDIENCE` | — (required, unless no-auth) | Expected `aud` claim; same for the API and the UI |
+| `AUTH_AUDIENCE` | — (required, unless no-auth) | Expected `aud` claim of the API's access token; the UI's audience stays empty (the ID token's `aud` is the client id) |
 | `OIDC_CLIENT_ID` | — (required for `up`, unless no-auth) | Okta SPA app's client id, for the UI's runtime config (not a secret) |
 | `AUTH_DISABLED` | `false` | `true` skips sign-in entirely (local testing only) |
 | `CAPABILITIES_PATH` | `registry/capabilities.yaml` | Registry file inside the API image |

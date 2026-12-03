@@ -80,10 +80,13 @@ resolve_auth() {
     # by the entrypoint from the UI container's env — nothing is baked
     # into the image anymore. apiUrl stays empty here: the UI calls
     # relative /api/* through the front door.
+    # No OIDC_AUDIENCE: the UI checks it against the ID token's `aud`,
+    # which Okta sets to the client id. Passing the API audience here made
+    # every sign-in fail with "the identity token was issued for a
+    # different audience"; left out, the UI uses the client id.
     UI_ENV=(
         -e "OIDC_ISSUER=$AUTH_ISSUER"
         -e "OIDC_CLIENT_ID=$OIDC_CLIENT_ID"
-        -e "OIDC_AUDIENCE=$AUTH_AUDIENCE"
     )
 }
 

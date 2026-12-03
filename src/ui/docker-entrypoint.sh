@@ -9,7 +9,12 @@
 #
 #   OIDC_ISSUER      OIDC issuer base URL (default: $AUTH_ISSUER)
 #   OIDC_CLIENT_ID   SPA client id registered for this UI
-#   OIDC_AUDIENCE    expected `aud` claim (default: $AUTH_AUDIENCE)
+#   OIDC_AUDIENCE    expected `aud` of the ID token (default: empty,
+#                    which means the client id — what Okta puts there).
+#                    Never the API's AUTH_AUDIENCE: that is the access
+#                    token's audience, and it fails every sign-in with
+#                    "the identity token was issued for a different
+#                    audience".
 #   API_URL          API origin; empty means relative /api/* against
 #                    this origin (front door / Ingress)
 #   AUTH_DISABLED    "true" renders the dev-only no-auth shortcut;
@@ -26,7 +31,7 @@ json_escape() {
 
 ISSUER="${OIDC_ISSUER:-${AUTH_ISSUER:-}}"
 CLIENT_ID="${OIDC_CLIENT_ID:-}"
-AUDIENCE="${OIDC_AUDIENCE:-${AUTH_AUDIENCE:-}}"
+AUDIENCE="${OIDC_AUDIENCE:-}"
 API_URL="${API_URL:-}"
 
 case "${AUTH_DISABLED:-false}" in

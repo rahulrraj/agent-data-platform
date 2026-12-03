@@ -30,9 +30,11 @@ data:
   AUTH_AUDIENCE: "api://agent-platform"
   # The UI's SPA client id (a public identifier, like the issuer
   # above): the UI container renders it into config.json at startup
-  # from this ConfigMap (see ui-deployment.yaml). The issuer and
-  # audience come from AUTH_ISSUER / AUTH_AUDIENCE above — the UI
-  # entrypoint falls back to them, so no separate UI keys are needed.
+  # from this ConfigMap (see ui-deployment.yaml). The issuer comes
+  # from AUTH_ISSUER above — the UI entrypoint falls back to it, so
+  # no separate UI key is needed. The UI's audience stays empty: the
+  # ID token's `aud` is the client id, not the API audience
+  # (AUTH_AUDIENCE is the API's only — see docker-entrypoint.sh).
   # Set it to your SPA app's client id before applying; the committed
   # value is a placeholder. Changing any of these three needs a pod
   # restart (kubectl rollout restart deployment/agent-ui), not an

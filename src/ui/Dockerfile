@@ -31,10 +31,13 @@ COPY --from=build /app/dist /usr/share/nginx/html
 COPY src/ui/nginx.conf /etc/nginx/conf.d/default.conf
 COPY src/ui/docker-entrypoint.sh /docker-entrypoint.sh
 # The entrypoint runs as the nginx user (USER nginx below) and rewrites
-# config.json at startup, so it must own the html directory. The base
-# image's CMD (nginx -g 'daemon off;') becomes the entrypoint's args.
+# config.json at startup, so it must own the html directory.
 RUN chmod +x /docker-entrypoint.sh \
     && chown -R nginx:nginx /usr/share/nginx/html
 USER nginx
 ENTRYPOINT ["/docker-entrypoint.sh"]
+# Setting ENTRYPOINT clears the base image's CMD (the image then has
+# Cmd=null, the entrypoint's `exec "$@"` runs nothing and the container
+# exits at once), so it is restated here.
+CMD ["nginx", "-g", "daemon off;"]
 EXPOSE 8080
