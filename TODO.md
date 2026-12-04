@@ -17,7 +17,7 @@ can move.
 
 ## Done recently (kept here until the next push, so nothing gets lost)
 
-- Deployment strategies, local way has two paths (2026-12-03, voice call, local-only, NOT pushed): way 1 now says the local script has two paths — directly on the machine, or on a local Kubernetes cluster (kind). Still 40 lines.
+- Deployment strategies, local way has two paths + self-contained resources (2026-12-03, voice call, local-only, NOT pushed): way 1 now says the local script has two paths — directly on the machine, or on a local Kubernetes cluster (kind) — and that resources the app needs (like Postgres) are installed locally as part of the run, so it needs nothing external. Still 40 lines.
 
 - Local README cut to steps only (2026-12-03, voice call, local-only `28661bc`, NOT pushed): `deploy/local/README.md` 93 → 25 lines. Confirmed against the scripts first: `.env.example` has exactly four values (`AWS_PROFILE`, `AUTH_ISSUER`, `AUTH_AUDIENCE`, `OIDC_CLIENT_ID`, or `AUTH_DISABLED=true` to skip sign-in); `run.sh` takes build/up/down (plus status as a check), `kind.sh` takes up/down (plus status). The README now says only that: fill in `.env`, run the commands, open the URL. Prerequisites and troubleshooting live in the scripts, which print what to do when a step fails. The kind heading text is unchanged so the `deploy/k8s/README.md` pointer still lands.
 
