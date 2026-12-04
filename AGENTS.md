@@ -17,7 +17,7 @@ generic — in `doc/guidelines/`, copy that folder to any new project;
 each file lists the values to replace:
 
 - Deployment strategies: `doc/guidelines/deployment-strategies.md` —
-  the four ways to run a project and what goes in `deploy/` for each.
+  the three ways to run a project and what goes in `deploy/` for each.
   Read the relevant part before deploying or touching deployment wiring.
 - Documentation strategies:
   `doc/guidelines/documentation-strategies.md`. Read it before writing

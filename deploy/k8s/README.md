@@ -4,7 +4,7 @@ The same manifests run on EKS, GKE, AKS, or on-prem — that is the
 cloud-agnostic story. You need a cluster, an ingress controller, and a
 container registry. This file is the manifest reference: the layout,
 the kind rehearsal, the EKS steps, the two warnings, and
-manifest-specific notes. The four ways to run the project are mapped
+manifest-specific notes. The three ways to run the project are mapped
 in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md).
 
 ## Contents

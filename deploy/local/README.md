@@ -4,7 +4,7 @@ Two ways to run the same stack on your own machine, from the same
 settings file (`deploy/local/.env`): in containers, or on a local
 Kubernetes cluster (kind). The generic template for these ways is
 [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md)
-§2 (containers) and §3 (Kubernetes).
+§1 (local) and §2 (Kubernetes).
 
 ## Contents
 

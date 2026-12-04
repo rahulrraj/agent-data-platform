@@ -42,7 +42,7 @@ chapter from the index (`doc/README.md`).
 | --- | --- | --- |
 | 1 — What the system is | Overview, how a question is answered, capability discovery | `doc/overview.md` |
 | 2 — Orientation / architecture | Layers, framework/model switching, resilience, structure rules | `doc/guidelines/hexagonal-architecture.md` |
-| 3 — Running it locally | No containers, containers, Kubernetes (kind), Lambda | `doc/guidelines/deployment-strategies.md` |
+| 3 — Running it locally | Local script, Kubernetes (kind), Lambda | `doc/guidelines/deployment-strategies.md` |
 | 4 — Building on it | Capabilities, generator skill | `doc/data-capabilities.md` |
 | 5 — Deploying it | Deployment strategies, k8s manifests, Terraform stacks, Lambda | `doc/guidelines/deployment-strategies.md` |
 | 6 — Reference | Lifecycle, approvals, configuration, API, ADRs | `doc/configuration.md` |
@@ -52,7 +52,7 @@ chapter from the index (`doc/README.md`).
 | Thing | Goes in |
 | --- | --- |
 | New overview content (what the system is, how it answers) | `doc/overview.md` |
-| Running it (no containers, containers, kind, Lambda) | `doc/guidelines/deployment-strategies.md` — the minimum four ways; steps live in the `deploy/` READMEs |
+| Running it (local script, kind, Lambda) | `doc/guidelines/deployment-strategies.md` — the three ways; steps live in the `deploy/` READMEs |
 | Building on it (capabilities) | `doc/data-capabilities.md` |
 | Observability decisions (tracing, metrics) | `doc/adr/0009-observability-otlp.md`, `doc/adr/0010-langgraph-otel-detail.md` |
 | Deploying it (strategies, manifests, Terraform) | `doc/guidelines/deployment-strategies.md`, `deploy/k8s/README.md`, `deploy/terraform/README.md` |
@@ -73,7 +73,7 @@ chapter from the index (`doc/README.md`).
   row in the same change.
 - Don't invent content. Mark unknowns as unknown; verify a listing
   live, with its posted or updated date, before citing it.
-- The canonical deployment doc holds the steps for the four ways to
+- The canonical deployment doc holds the steps for the three ways to
   run it; reference docs hold only detail specific to their own
   artifact and point back to it. When a reference doc and the
   canonical doc disagree, the canonical doc wins and the reference

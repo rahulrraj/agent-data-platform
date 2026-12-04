@@ -14,7 +14,7 @@ replace. Everything else in this index is specific to this project.
 
 | Document | What it is |
 | --- | --- |
-| [`guidelines/deployment-strategies.md`](guidelines/deployment-strategies.md) | The four ways to run it — no containers, containers, Kubernetes, serverless — plus UI serving (CloudFront vs Kubernetes); the template for new projects (steps live in the `deploy/` READMEs) |
+| [`guidelines/deployment-strategies.md`](guidelines/deployment-strategies.md) | The three ways to run it — local script, Kubernetes, serverless; the template for new projects (steps live in the `deploy/` READMEs) |
 | [`guidelines/documentation-strategies.md`](guidelines/documentation-strategies.md) | Documentation strategies: the two document kinds (AGENTS.md for machines, book README for people), the six-part book, where things go — a template for new projects |
 | [`guidelines/hexagonal-architecture.md`](guidelines/hexagonal-architecture.md) | Structure rules copied from the original Drive doc: layers, ports, dependency directions, placement test |
 | [`guidelines/platform-principles.md`](guidelines/platform-principles.md) | Platform qualities: cloud-agnostic, resilient, multi-runtime, model-agnostic, observability, guardrails, testing + conformance checklist |
