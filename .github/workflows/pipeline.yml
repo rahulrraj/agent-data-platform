@@ -6,13 +6,13 @@
 #
 # How the build job knows where to push: the registry address is NOT
 # hardcoded. It is built from the AWS account ID (from the OIDC-assumed
-# role) and the region: <account>.dkr.ecr.<region>.amazonaws.com, with the
-# repo names <project>-<environment>-api / -ui. The same repo variables
-# the deploy workflows use (AWS_REGION, PROJECT_NAME, ENVIRONMENT, with
-# the defaults below) decide the destination. To push somewhere else
-# (Docker Hub, GHCR, another account's ECR), change the login step and
-# the registry construction here — the image names and tags stay the same.
-# Auth is OIDC (vars.AWS_ROLE_TO_ASSUME), no stored AWS keys.
+# role) and the region: <account>.dkr.ecr.<region>.amazonaws.com, with
+# the repo names agent-data-platform / agent-data-platform-ui — the
+# Crossplane repos (deploy/k8s/cloud_resources/<env>/ecr.yaml). To
+# push somewhere else (Docker Hub, GHCR, another account's ECR),
+# change the login step and the registry construction here — the image
+# names and tags stay the same. Auth is OIDC
+# (vars.AWS_ROLE_TO_ASSUME), no stored AWS keys.
 #
 # Safe to merge before AWS is wired in: the test job runs without AWS,
 # and the build job fails at the OIDC auth step until the role exists
@@ -70,10 +70,12 @@ jobs:
             | docker login --username AWS --password-stdin "$REGISTRY"
 
       # Idempotent bootstrap: the ECR repos must exist BEFORE the push.
+      # (Crossplane creates them once the manifests are applied — the
+      # first push may run before that.)
       - name: Bootstrap ECR repositories (idempotent)
         run: |
-          for repo in "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-api" \
-                      "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-ui"; do
+          for repo in "agent-data-platform" \
+                      "agent-data-platform-ui"; do
             aws ecr create-repository --repository-name "$repo" --region "${{ env.AWS_REGION }}" \
               || echo "ECR repo $repo already exists"
           done
@@ -84,10 +86,10 @@ jobs:
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          API_IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-api:$IMAGE_TAG"
-          UI_IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-ui:$IMAGE_TAG"
+          API_IMAGE="${{ steps.ecr.outputs.registry }}/agent-data-platform:$IMAGE_TAG"
+          UI_IMAGE="${{ steps.ecr.outputs.registry }}/agent-data-platform-ui:$IMAGE_TAG"
           if aws ecr describe-images \
-              --repository-name "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-api" \
+              --repository-name "agent-data-platform" \
               --image-ids "imageTag=$IMAGE_TAG" >/dev/null 2>&1; then
             echo "API image $IMAGE_TAG already exists (workflow re-run) — skipping."
           else
@@ -95,7 +97,7 @@ jobs:
             docker push "$API_IMAGE"
           fi
           if aws ecr describe-images \
-              --repository-name "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-ui" \
+              --repository-name "agent-data-platform-ui" \
               --image-ids "imageTag=$IMAGE_TAG" >/dev/null 2>&1; then
             echo "UI image $IMAGE_TAG already exists (workflow re-run) — skipping."
           else

@@ -44,8 +44,8 @@ deploy/terraform/
 ```
 
 A stack composes modules and adds only its own platform-specific
-resources (the Lambda function + Function URL; the EKS stack's ECR
-repos, cluster OIDC provider, and IRSA role). The workload itself is never duplicated in Terraform:
+resources (the Lambda function + Function URL; the EKS stack's
+cluster OIDC provider). The workload itself is never duplicated in Terraform:
 
 - Lambda stack: the function runs the `Dockerfile.lambda` image.
 - EKS stack: the workload stays defined by `deploy/k8s/` — the pipeline
@@ -59,13 +59,13 @@ The EKS stack is **app-only**: it provisions no cluster, node groups,
 addons, VPC/subnets, or database. Those already exist outside the
 stack — the cluster comes in as `cluster_name` (read back via the
 `aws_eks_cluster` data source) and Postgres as the sensitive
-`postgres_dsn` variable. What the stack creates is only: the ECR repos
-(`…-eks-api` / `…-eks-ui`), the cluster's OIDC provider, and an IRSA
-IAM role for the API pods (trust-pinned to
-`system:serviceaccount:agent-platform:agent-api`, Bedrock invoke
-policy scoped to the two configured models when
-`enable_bedrock_invoke` is true). It also expects an NGINX ingress
-controller to already be installed in the cluster.
+`postgres_dsn` variable. What the stack creates is only: the
+cluster's OIDC provider. The ECR repos and the IRSA role come from
+the Crossplane manifests in `deploy/k8s/cloud_resources/<env>/` —
+the IRSA role is trust-pinned to
+`system:serviceaccount:agent-platform:agent-api` with a Bedrock
+invoke policy. It also expects an NGINX ingress controller to already
+be installed in the cluster.
 
 ## Prerequisites
 
@@ -195,13 +195,11 @@ ECR (`ecr_force_delete`, `ecr_image_tag_mutability`,
 app env vars (`agent_framework`, `gemini_model`,
 `gemini_embed_model`) and the existing-VPC inputs (`vpc_id`,
 `private_subnet_ids` — required, no defaults; the VPC and subnets
-pre-exist outside the stack). The EKS stack is app-only, so it passes through only the ECR knobs
-(`ecr_force_delete`, `ecr_image_tag_mutability`,
-`ecr_keep_image_count`) and the Bedrock model variables
-(`bedrock_model_id`, `bedrock_embed_model`, `enable_bedrock_invoke`,
-`bedrock_model_arns`) — it has no networking, postgres, or frontend
-knobs to tune; the cluster, network, and database pre-exist outside
-it. Defaults match the previous hardcoded behavior exactly.
+pre-exist outside the stack). The EKS stack has no tuning knobs of
+its own — it has no networking, postgres, or frontend knobs to tune;
+the cluster, network, and database pre-exist outside it. (The ECR
+and Bedrock variables it used to pass through are gone: the ECR repos
+and the IRSA role now come from the Crossplane manifests.) Defaults match the previous hardcoded behavior exactly.
 Production profile, as a starting point (Lambda stack):
 `db_multi_az = true`,
 `db_instance_class` raised with `lambda_reserved_concurrency` (see
@@ -238,11 +236,10 @@ the micro instance under load).
   controls.
 - Cross-field checks the variable system cannot express live on the
   resources instead: the Lambda function preconditions that gemini
-  has a key and bedrock has `enable_bedrock_invoke`, and the EKS
-  stack's `terraform_data.bedrock_precondition` fails the plan when
-  `model_provider` is bedrock but `enable_bedrock_invoke` is false
-  (the pods would get AccessDenied on the first model call). They
-  fail the plan, not the first model call or the first scale event.
+  has a key and bedrock has `enable_bedrock_invoke`. (The EKS stack
+  used to carry the same check as a `terraform_data.bedrock_precondition`;
+  it is gone with the IRSA role, which is now a Crossplane manifest.)
+  It fails the plan, not the first model call or the first scale event.
 
 ## Frontend module (m-28)
 
@@ -307,17 +304,16 @@ JSON.
 EKS — the steps live in [`../k8s/README.md`](../k8s/README.md)
 (EKS — existing cluster). EKS stack outputs: `cluster_name` (for
 `aws eks update-kubeconfig`) and `cluster_endpoint` (both read back
-from the existing cluster — the stack does not create it),
-`ecr_api_repository_url`, `ecr_ui_repository_url`, `irsa_role_arn`
-(the IRSA role for the API pods' ServiceAccount), and `postgres_dsn`
-(sensitive — the stack echoes its input; feed it to the k8s Secret).
+from the existing cluster — the stack does not create it), and
+`postgres_dsn` (sensitive — the stack echoes its input; feed it to
+the k8s Secret). The ECR repos and the IRSA role are Crossplane
+manifests, not stack outputs.
 
 Repo names: `agent-data-platform-dev-lambda-api` for Lambda;
-`agent-data-platform-dev-eks-api` / `-dev-eks-ui` for EKS
-(project-environment-stack-image; see the stack's `name_prefix`).
-Create the ECR repo(s) FIRST (idempotent) — the function / image
-reference must exist at apply time. Secrets come from `TF_VAR_*`
-env vars, never committed values.
+`agent-data-platform` / `agent-data-platform-ui` for EKS (the
+Crossplane external names). Create the ECR repo(s) FIRST
+(idempotent) — the function / image reference must exist at apply
+time. Secrets come from `TF_VAR_*` env vars, never committed values.
 
 ## Migrating an existing EKS stack to app-only (state hazard)
 
@@ -340,8 +336,7 @@ terraform state rm aws_eks_cluster.this aws_eks_node_group.this \
 in AWS. The cluster, VPC, and RDS keep running outside Terraform
 afterwards, which is the point: the stack now assumes they exist.
 Verify with `terraform plan` before applying: it should show only
-the new app resources (ECR repos, OIDC provider, IRSA role) and no
-destructions. Do not run the first apply until the plan is
+the new app resource (the OIDC provider) and no destructions. Do not run the first apply until the plan is
 destruction-free.
 
 Two more conflicts to expect on that first apply:
@@ -356,7 +351,7 @@ Two more conflicts to expect on that first apply:
 - **Removed variables.** The old `cluster_version` and all `vpc_*`,
   `db_*` (except the new `postgres_dsn` input), and `node_*`
   variables are gone, as are the `rds_endpoint` / `rds_dsn` outputs
-  (now `postgres_dsn` + `irsa_role_arn`). Any `-var` flags,
+  (now `postgres_dsn`). Any `-var` flags,
   `.tfvars`, or workflow inputs still passing them fail the plan —
   remove them; the deploy workflow already reads `EKS_CLUSTER_NAME`
   and `TF_VAR_postgres_dsn` instead.
@@ -546,7 +541,7 @@ exists. Stage 1 is unaffected.
   manifests, and `AWS_REGION` into the ConfigMap (previously the
   manifests relied on the SDK default chain, which has no region
   in-cluster — Bedrock on EKS needs the region set), annotates
-  `serviceaccount.yaml` with the stack's `irsa_role_arn` output so
+  `serviceaccount.yaml` with the Crossplane IRSA role ARN so
   the API pods assume the IRSA role for Bedrock (no key in env),
   creates the Secret before the Deployments, and then checks
   (non-fatally) that the Ingress has a load-balancer address and that

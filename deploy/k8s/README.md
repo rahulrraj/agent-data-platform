@@ -4,11 +4,14 @@ The same manifests run on EKS, GKE, AKS, or on-prem — that is the
 cloud-agnostic story. You need a cluster, an ingress controller, and a
 container registry. This file is the manifest reference: the layout,
 the kind rehearsal, the EKS steps, the two warnings, and
-manifest-specific notes. The three ways to run the project are mapped
+manifest-specific notes. What must already exist before you apply
+anything is listed in [`PREREQUISITES.md`](PREREQUISITES.md). The
+three ways to run the project are mapped
 in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-strategies.md).
 
 ## Contents
 
+- [Prerequisites](#prerequisites)
 - [Layout: base + overlays](#layout-base--overlays)
 - [Kind — local rehearsal](#kind--local-rehearsal)
 - [EKS — existing cluster](#eks--existing-cluster)
@@ -16,6 +19,14 @@ in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-s
 - [⚠ TLS: this template serves plaintext HTTP](#-tls-this-template-serves-plaintext-http)
 - [Notes](#notes)
 - [Troubleshooting](#troubleshooting)
+
+## Prerequisites
+
+Everything the manifests expect to already exist — the cluster, the
+ingress controller and its load balancer, Crossplane, the OIDC
+provider, Postgres, the Okta app — is listed in
+[`PREREQUISITES.md`](PREREQUISITES.md). Nothing here creates any of
+it.
 
 ## Layout: base + overlays
 
@@ -33,8 +44,8 @@ in [`doc/guidelines/deployment-strategies.md`](../../doc/guidelines/deployment-s
   the tenant values into a temporary copy first.
 - `cloud_resources/<env>/` — Crossplane (Upbound) manifests for the AWS
   resources the cluster consumes (ECR repos, IRSA role), synced by
-  ArgoCD. The sandbox-preview ECR repos are Observe-only (Terraform
-  already created them); the IRSA role is fully managed. Not applied
+  ArgoCD. Both the ECR repos and the IRSA role are fully managed by
+  Crossplane — nothing in Terraform creates them. Not applied
   by any kustomization.
 - Environment-specific files (a mounted capability registry, the
   DATA_CONNECTIONS secret data, an IRSA role reference) belong in an
@@ -66,19 +77,24 @@ real finding — bring it back and the script gets fixed.
 
 ## EKS — existing cluster
 
-Terraform (`aws-eks`) creates only the ECR repos, OIDC provider, and
-IRSA role, taking an existing cluster (`EKS_CLUSTER_NAME` repo
-variable) + Postgres (`TF_VAR_postgres_dsn` secret). An NGINX ingress
-controller must already be installed in the cluster. Then deploy the
-manifests (substitute into temp copies, never the committed files;
-skip the in-cluster Postgres and the placeholder Secret):
+Terraform (`aws-eks`) creates only the cluster OIDC provider, taking
+an existing cluster (`EKS_CLUSTER_NAME` repo variable) + Postgres
+(`TF_VAR_postgres_dsn` secret). The ECR repos and the IRSA role come
+from the Crossplane manifests in `cloud_resources/<env>/`. An NGINX
+ingress controller must already be installed in the cluster — see
+[PREREQUISITES.md](PREREQUISITES.md) for the full list of what must
+already exist. Then deploy the manifests (substitute into temp
+copies, never the committed files; skip the in-cluster Postgres and
+the placeholder Secret):
 
 ```bash
-# From the stack dir, capture the outputs first (the Secret and the
-# ServiceAccount annotation need them); the rest runs from the repo root.
+# From the stack dir, capture the outputs first (the Secret needs
+# them); the rest runs from the repo root.
 cd deploy/terraform/stacks/aws-eks
-IRSA_ROLE_ARN=$(terraform output -raw irsa_role_arn)
 POSTGRES_DSN=$(terraform output -raw postgres_dsn)
+# The IRSA role is a Crossplane manifest, not a Terraform output —
+# its name is fixed in cloud_resources/<env>/iam-role.yaml.
+IRSA_ROLE_ARN="arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):role/app-irsa-agent-data-platform"
 cd ../../../..   # back to the repo root
 
 cp -r deploy/k8s/base /tmp/k8s-deploy
@@ -167,8 +183,7 @@ adds no TLS either, so the same warning applies to that path.
   substitutes the real region). A region alone grants no Bedrock
   access — pods assume the IRSA role via the `agent-api`
   ServiceAccount (`base/serviceaccount.yaml`, annotated by the deploy
-  workflow with the Terraform stack's `irsa_role_arn` output; the
-  API Deployment sets `serviceAccountName: agent-api`). The
+  workflow with the Crossplane IRSA role ARN). The
   ServiceAccount must be applied before the Deployments, or the API
   pods fail to start.
 - **Ports**: the UI container listens on 8080 (non-root

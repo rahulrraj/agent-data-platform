@@ -3,9 +3,9 @@
 # runs without AWS, and the plan job fails at the OIDC auth step until
 # the role exists (see deploy/terraform/README.md for the prerequisites).
 # The workload stays defined by deploy/k8s/ — this workflow only
-# substitutes the ECR image URLs, the provider, the Ingress host, the
-# IRSA role ARN (into the ServiceAccount), and the Secret values, then
-# applies.
+# substitutes the ECR image URLs (Crossplane repos), the provider, the
+# Ingress host, the IRSA role ARN (into the ServiceAccount), and the
+# Secret values, then applies.
 #
 # The cluster is PRE-EXISTING: the EKS stack takes its name from the
 # EKS_CLUSTER_NAME repo variable and creates no cluster, VPC, or RDS.
@@ -20,8 +20,9 @@
 # GitHub environment, required reviewers) -> manifests + rollout +
 # Ingress check. Nothing applies without a reviewed plan: there is no
 # bare -auto-approve here.
-# ECR repo names MUST match the stack's name_prefix (project-environment
-# -eks) plus "-api"/"-ui": see deploy/terraform/stacks/aws-eks/main.tf.
+# ECR repo names are the Crossplane external names
+# (agent-data-platform, agent-data-platform-ui): see
+# deploy/k8s/cloud_resources/sandbox-preview/ecr.yaml.
 #
 # Action pins are full commit SHAs (tag in the comment), not tags:
 # Dependabot/Renovate should keep them fresh.
@@ -87,30 +88,31 @@ jobs:
             | docker login --username AWS --password-stdin "$REGISTRY"
 
       # Idempotent bootstrap: the ECR repos must exist BEFORE the push
-      # (terraform apply creates them, but runs after the push).
-      # Creating an existing repo is a no-op error, swallowed here on
-      # purpose; a real failure surfaces at the push step below.
+      # (Crossplane creates them once the manifests are applied — the
+      # first push may run before that). Creating an existing repo is
+      # a no-op error, swallowed here on purpose; a real failure
+      # surfaces at the push step below.
       - name: Bootstrap ECR repositories (idempotent)
         run: |
-          for repo in "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-api" \
-                      "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-ui"; do
+          for repo in "agent-data-platform" \
+                      "agent-data-platform-ui"; do
             aws ecr create-repository \
               --repository-name "$repo" \
               --region "${{ env.AWS_REGION }}" \
-              || echo "ECR repo $repo already exists (or will be created by apply)"
+              || echo "ECR repo $repo already exists (or will be created by Crossplane)"
           done
 
       - name: Build and push API + UI images
         env:
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          API_IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-api:$IMAGE_TAG"
-          UI_IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-ui:$IMAGE_TAG"
+          API_IMAGE="${{ steps.ecr.outputs.registry }}/agent-data-platform:$IMAGE_TAG"
+          UI_IMAGE="${{ steps.ecr.outputs.registry }}/agent-data-platform-ui:$IMAGE_TAG"
           # The repos are IMMUTABLE, so a re-run for the same commit
           # cannot re-push the same tag — skip each image whose tag is
           # already there instead of failing the re-run.
           if aws ecr describe-images \
-              --repository-name "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-api" \
+              --repository-name "agent-data-platform" \
               --image-ids "imageTag=$IMAGE_TAG" \
               --region "${{ env.AWS_REGION }}" >/dev/null 2>&1; then
             echo "API image $IMAGE_TAG already exists (workflow re-run) — skipping."
@@ -119,7 +121,7 @@ jobs:
             docker push "$API_IMAGE"
           fi
           if aws ecr describe-images \
-              --repository-name "${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-ui" \
+              --repository-name "agent-data-platform-ui" \
               --image-ids "imageTag=$IMAGE_TAG" \
               --region "${{ env.AWS_REGION }}" >/dev/null 2>&1; then
             echo "UI image $IMAGE_TAG already exists (workflow re-run) — skipping."
@@ -130,25 +132,12 @@ jobs:
 
       - name: Terraform plan (EKS stack)
         working-directory: deploy/terraform/stacks/aws-eks
-        env:
-          MODEL_PROVIDER: ${{ vars.MODEL_PROVIDER }}
         run: |
-          MODEL_PROVIDER="${MODEL_PROVIDER:-gemini}"
-          # Array, not a bare string: an unquoted $EXTRA_VARS splits on
-          # whitespace, and a quoted "$EXTRA_VARS" would pass an empty
-          # argument to terraform when the provider is not bedrock
-          # (same pattern as deploy-lambda.yml).
-          EXTRA_VARS=()
-          if [ "$MODEL_PROVIDER" = "bedrock" ]; then
-            EXTRA_VARS=(-var=enable_bedrock_invoke=true)
-          fi
           terraform init -input=false
           terraform plan -input=false -out=tfplan \
             -var="project=${{ env.PROJECT_NAME }}" \
             -var="environment=${{ env.ENVIRONMENT }}" \
-            -var="cluster_name=${{ vars.EKS_CLUSTER_NAME }}" \
-            -var="model_provider=$MODEL_PROVIDER" \
-            "${EXTRA_VARS[@]}"
+            -var="cluster_name=${{ vars.EKS_CLUSTER_NAME }}"
 
       - name: Upload plan artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -233,11 +222,14 @@ jobs:
           # names here from the registry + sha (no push in this job).
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
           REGISTRY="${ACCOUNT_ID}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com"
-          API_IMAGE="$REGISTRY/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-api:${{ github.sha }}"
-          UI_IMAGE="$REGISTRY/${{ env.PROJECT_NAME }}-${{ env.ENVIRONMENT }}-eks-ui:${{ github.sha }}"
+          API_IMAGE="$REGISTRY/agent-data-platform:${{ github.sha }}"
+          UI_IMAGE="$REGISTRY/agent-data-platform-ui:${{ github.sha }}"
           DSN=$(terraform output -raw postgres_dsn)
           echo "::add-mask::$DSN"
-          IRSA_ROLE_ARN=$(terraform output -raw irsa_role_arn)
+          # The IRSA role is a Crossplane manifest, not a Terraform
+          # output — its name is fixed in
+          # deploy/k8s/cloud_resources/sandbox-preview/iam-role.yaml.
+          IRSA_ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/app-irsa-agent-data-platform"
           # m-31: mask the other secrets this step handles, not just
           # the computed DSN — a verbose kubectl failure could otherwise
           # print them. (GitHub auto-masks registered secrets verbatim,

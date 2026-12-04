@@ -61,7 +61,7 @@ Part 2's chapters are the generic guidelines — see
 
 | Document | What it is |
 | --- | --- |
-| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): base + sandbox overlay layout, kind rehearsal, EKS steps, apply warnings, TLS warning, troubleshooting |
+| [`../deploy/k8s/README.md`](../deploy/k8s/README.md) | Kubernetes manifests (any cloud): prerequisites, base + sandbox overlay layout, kind rehearsal, EKS steps, apply warnings, TLS warning, troubleshooting |
 | [`../deploy/terraform/README.md`](../deploy/terraform/README.md) | Terraform stacks (Lambda + app-only EKS): state backend, variables and tuning, state-migration hazard, first-deployment steps, pipelines/OIDC, GitLab CI |
 | [`../.gitlab-ci.yml`](../.gitlab-ci.yml) | GitLab CI mirror of the GitHub pipeline (tests, ECR build+push, disabled deploy placeholder) — setup notes in its header comments and in the Terraform README's GitLab CI section |
 

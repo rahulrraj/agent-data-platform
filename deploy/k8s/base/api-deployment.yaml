@@ -18,7 +18,7 @@ spec:
         app: agent-api
     spec:
       # IRSA: the API pods run as this ServiceAccount so they assume
-      # the Terraform-managed role (Bedrock invoke). See
+      # the Crossplane-managed role (Bedrock invoke). See
       # serviceaccount.yaml — the deploy-eks pipeline annotates it
       # with the role ARN. On a cluster without IRSA (kind, standalone
       # dev) the account is just an identity with no AWS role.
