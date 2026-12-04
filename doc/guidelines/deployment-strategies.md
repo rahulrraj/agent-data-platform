@@ -16,7 +16,7 @@ Template. Every project has at least three ways to run it. An agent starting a n
 
 ## The three ways
 
-1. **Run locally.** A straightforward script in `deploy/local/` that builds, starts, and stops the stack. No extra complexity.
+1. **Run locally.** A straightforward script in `deploy/local/` that builds, starts, and stops the stack — two paths: directly on the machine, or on a local Kubernetes cluster (kind). No extra complexity.
 2. **Run in Kubernetes.** Manifests in `deploy/k8s/`: the workload in `base/`, per-environment values in `overlays/<env>/`, cloud resources in `cloud_resources/<env>/`. The cluster already exists; this project never creates it. Local rehearsal is the same manifests on a local cluster.
 3. **Run serverless.** A function stack in `deploy/terraform/stacks/<serverless>/` that takes an existing network as input and creates only the function, its role, and the storage it needs. Front it with the function URL, not an API gateway with a short timeout.
 
